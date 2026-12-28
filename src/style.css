@@ -995,3 +995,18 @@ dialog:not(.film):not(.album):not(.album-details):not(.wide) .pay-amount strong{
 .logo-add .button{min-height:52px}
 @media(max-width:600px){.logo-row{grid-template-columns:auto minmax(0,1fr) auto}.logo-row .iconbtn:nth-of-type(1),.logo-row .iconbtn:nth-of-type(2){display:none}}
 input[hidden]{display:none}
+
+/* Sponsor and gift-partner logos at double size (gaps between logos unchanged) */
+.partners .logo-window{height:150px}
+.partners .marks .mark-clip{zoom:2}
+.frame-partners .logo-window{height:140px}
+.frame-partners .marks .mark-clip{zoom:1.72}
+.bib-logos .marks{flex-wrap:wrap;row-gap:10px}
+.bib-logos .marks .mark-clip{zoom:1.5}
+@media(max-width:680px){
+ .partners .logo-window{height:116px}
+ .partners .marks .mark-clip{zoom:1.64}
+ .frame-partners .logo-window{height:104px}
+ .frame-partners .marks .mark-clip{zoom:1.32}
+ .bib-logos .marks .mark-clip{zoom:1.15}
+}
