@@ -34,9 +34,9 @@ for(const [distance,fee,sandbox=false] of [[5,800],[10,1500],[21,2500],[5,800,tr
   const [row]=await post('organizer/list',{});
   assert.equal(row.status,'pending');assert.equal(row.review,'waiting');
   const review={prn:row.prn,distance,amount:fee,review:'waiting',reportedAt:row.reported_at,confirm:true,decision:'approve'};
-  await post('organizer/review',review,400);
+  await post('organizer/review',{...review,amount:fee+1},400);
   assert.equal((await post('status',{token})).status,'pending');
-  await post('organizer/review',{...review,transaction:'BANK-1234'});
+  await post('organizer/review',review);
   assert.equal((await post('status',{token})).status,'paid');
   if(sandbox)assert.equal(mail.length,1);
   else {assert.equal(mail.length,2);assert.deepEqual(mail[1].to,['runner@example.test']);assert.match(mail[1].subject,/approved/);}

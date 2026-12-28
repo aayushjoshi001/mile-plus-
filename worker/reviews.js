@@ -55,11 +55,11 @@ async function deliver(env,row){
  const waiting=row.review==='waiting',paid=row.status==='paid';
  if(!row.review||(waiting&&paid))return 'skipped';
  const amount=[row.category_name,row.distance?row.distance+'K':''].filter(Boolean).join(' · ')+' · NPR '+row.fee.toLocaleString('en-US');
- const subject='Mile Plus • '+(waiting?'Payment review':paid?'Registration approved':'Check payment details')+' • '+amount;
+ const subject='Mile Plus • '+(waiting?'Payment review':paid?'Registration approved':row.review==='rejected'?'Registration cancelled':'Check payment details')+' • '+amount;
  const text=waiting?
   'A runner reported a payment.\nCategory and expected fee: '+amount+'\nRegistration: '+row.prn+'\n\nConfirmed by: '+row.name+'\nPhone: '+row.phone+'\nEmail: '+(row.email||'Not given')+'\nRemark typed by runner: '+(row.reported_remark||'Not given')+
   '\nReported transaction: '+(row.reported_trace||'Not given. Check the payment remarks for the registration code')+'\n\nCompare the incoming credit and reference in your Fonepay account. Approve only from Organizer → Runners.\n'+site(env)+'#reviews':
-  (paid?'Congratulations! Your registration is approved. Open My entry for your race pass and beacon pickup details.':'We could not match your payment. Open My entry to check your transaction ID. Do not pay again.')+
+  (paid?'Congratulations! Your registration is approved. Open My ticket for your race pass and beacon pickup details.':row.review==='rejected'?'Your registration was cancelled by the club because the payment could not be matched. Contact the organizer if you believe this is a mistake.':'We could not match your payment. Open My entry to check your transaction ID. Do not pay again.')+
   '\n'+amount+'\nRegistration: '+row.prn+'\nUse your original account or browser.\n'+site(env)+'#entries';
  let state='failed';
  try{
@@ -108,17 +108,18 @@ export async function reviewAction(env,user,action,body,ctx){
   return response({delivery:await deliver(env,row)});
  }
  if(row.status!=='pending'||row.review!=='waiting'||body.confirm!==true)return fail('Refresh and confirm the pending review.',409);
- const approve=body.decision==='approve';
- if(!approve&&body.decision!=='check')return fail('Select a decision.');
- const trace=clean(body.transaction).toUpperCase();
- if(approve&&(body.amount!==row.fee||body.distance!==row.distance||(row.reported_trace&&trace!==row.reported_trace)||!transaction(trace)))return fail('Amount, category and transaction ID must match the entry and the received credit.');
+ const approve=body.decision==='approve',reject=body.decision==='reject';
+ if(!approve&&!reject&&body.decision!=='check')return fail('Select a decision.');
+ const given=clean(body.transaction).toUpperCase();
+ if(approve&&(body.amount!==row.fee||body.distance!==row.distance||(row.reported_trace&&given!==row.reported_trace)||(given&&!transaction(given))))return fail('Amount, category and transaction ID must match the entry and the received credit.');
+ const trace=approve?(row.reported_trace||given||null):null,outcome=approve?'approved':reject?'rejected':'check';
  const now=Date.now();
  const result=await db.prepare(`UPDATE OR IGNORE entries SET review=?,reviewed_at=?,reviewed_by=?,notice_state='queued',status=?,paid_at=?,trace=?
   WHERE prn=? AND status='pending' AND channel='personal' AND mode='live' AND review='waiting' AND reported_at=? AND fee=? AND reported_trace=?
   AND EXISTS(SELECT 1 FROM payment_profile WHERE id=1 AND account_key=entries.merchant)
   AND NOT EXISTS(SELECT 1 FROM entries WHERE mode='live' AND upper(trace)=?)`)
-  .bind(approve?'approved':'check',now,user.id,approve?'paid':'pending',approve?now:null,approve?trace:null,row.prn,row.reported_at,row.fee,row.reported_trace,approve?trace:null).run();
+  .bind(outcome,now,user.id,approve?'paid':'pending',approve?now:null,trace,row.prn,row.reported_at,row.fee,row.reported_trace,trace).run();
  if(!result.meta.changes)return fail('Transaction already used, receiving account changed or another organizer reviewed this entry.',409);
  await notifyReview(env,row.prn,ctx);
- return response({review:approve?'approved':'check'});
+ return response({review:outcome});
 }

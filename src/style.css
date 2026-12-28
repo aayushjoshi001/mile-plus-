@@ -1594,3 +1594,64 @@ html[data-theme=celebration] .warn-toast b{color:#ffcf4d}
 .register-layout.step1 .pick-card{display:none}
 .register-layout.step1 .step-back{display:inline-flex}
 @media(min-width:900px){.register-layout.step0,.register-layout.step1{grid-template-columns:minmax(0,560px);justify-content:center}}
+.st-rejected{--tone:#b91c1c;--tone-bg:#fde4e4}
+.decide{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.decide .button{min-height:46px;justify-content:center}
+.decide .cancel{color:#b91c1c;border-color:#e8b4b4}
+.decide-confirm{margin-top:10px;padding:12px;border-radius:12px;background:#fff4d6;border:1px solid #f2a516}
+.decide-confirm.reject{background:#fde8e8;border-color:#e08a8a}
+.decide-confirm p{margin:0 0 4px}
+.review-box.rejected b{color:#b91c1c}
+.decide-confirm.reject .primary{background:#b91c1c;background-image:none;color:#fff;box-shadow:none}
+/* New category: filled in a centred pop-up so it stands apart from the list */
+.category-form.editing>summary{opacity:.5;pointer-events:none}
+.category-form.editing:before{content:"";position:fixed;inset:0;background:#0b0b0fb8;z-index:60}
+.category-form.editing>.category-fields{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:88dvh;overflow:auto;background:#fff;color:#161616;border-radius:22px;padding:22px;box-shadow:0 30px 80px -20px #000a,0 0 0 3px var(--accent,#f2b134)}
+.popup-title{margin:0 0 6px;font:400 1.6rem/1 Anton,Impact,sans-serif;text-transform:uppercase}
+.popup-actions{position:sticky;bottom:-22px;display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin:14px -22px -22px;padding:14px 22px;background:#fff;border-top:1px solid var(--line,#e5e5e5)}
+
+/* Payment warning: red, centred, stays long enough to read */
+.warn-toast{width:min(460px,90vw);flex-direction:column;align-items:center;text-align:center;gap:8px;padding:22px 22px 20px;background:#b91c1c;color:#fff;border:3px solid #fff;box-shadow:0 0 0 100vmax #0b0b0f99,0 30px 70px -10px #000c;animation:warn-in .3s ease-out,warn-out .5s ease-in 6.5s forwards}
+.warn-toast svg{color:#fff;width:40px;height:40px;margin:0}
+.warn-toast b{color:#ffd9d9;font-size:1.3rem;letter-spacing:.12em;margin:0}
+.warn-toast span>span{display:block;font-size:1.05rem;font-weight:700;line-height:1.45}
+.warn-toast span>span+span{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff55;font-weight:600}
+html[data-theme=celebration] .warn-toast{background:#b91c1c;color:#fff;border-color:#ffd45e}
+html[data-theme=celebration] .warn-toast b{color:#ffd45e}
+
+/* Approve / Cancel confirmation: centred red pop-up */
+.decide-confirm,.decide-confirm.reject{position:fixed;z-index:70;left:50%;top:50%;translate:-50% -50%;width:min(420px,90vw);margin:0;padding:26px 22px 20px;border-radius:22px;background:#fff;border:4px solid #c81e1e;text-align:center;box-shadow:0 0 0 100vmax #0b0b0fb0,0 30px 70px -10px #000c;animation:warn-in .2s ease-out}
+.decide-confirm>svg{color:#c81e1e}
+.decide-confirm h3{margin:6px 0 4px;font:400 1.6rem/1.1 Anton,Impact,sans-serif;text-transform:uppercase;color:#c81e1e}
+.decide-confirm p{margin:0 0 4px;color:#333}
+.decide-confirm .final{font-weight:800;color:#c81e1e}
+.decide-confirm .decide{margin-top:16px}
+.decide-confirm .primary,.decide-confirm.reject .primary{background:#c81e1e;background-image:none;color:#fff;box-shadow:0 12px 24px -10px #c81e1e}
+
+/* Approvals and Runners: clearer cards */
+.runner{display:block;border:1px solid var(--line,#e5e5e5);border-left:6px solid var(--category-color,#ccc);border-radius:16px;padding:16px;margin:0 0 14px;background:#fff;box-shadow:0 10px 24px -20px #000a}
+.runner.st-paid{background:color-mix(in srgb,var(--category-color,#ccc) 6%,#fff)}
+.r-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.r-name{display:block;font-size:1.2rem;line-height:1.2;margin-bottom:12px}
+.r-status{font-style:normal;font-weight:800;font-size:.78rem;padding:5px 11px;border-radius:999px;background:#eee;color:#444;white-space:nowrap}
+.r-status.paid{background:#e1f4e8;color:#14693d}.r-status.waiting{background:#fff1d6;color:#a65300}
+.r-status.cancelled{background:#fde4e4;color:#b91c1c}.r-status.check{background:#ffe8dc;color:#c2410c}.r-status.test{background:#eeeaff;color:#5b3cc4}
+.r-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0 0 12px}
+.r-grid div{min-width:0}.r-grid .r-code,.r-grid .r-wide{grid-column:1/-1}
+.r-grid dt{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.r-grid dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+.runner .runner-code{display:inline-block;font-size:1.05rem}
+.runner .review-box{margin:0;padding:12px 0 0;border:0;border-top:1px dashed #d6d9de;border-radius:0;background:none;box-shadow:none}
+.runner .review-box p{margin:0 0 4px}
+.runner .decide{margin-top:10px}
+.runner .decide .primary{background:#15803d;background-image:none;color:#fff;box-shadow:none}
+@media(max-width:520px){.r-grid{grid-template-columns:1fr 1fr}}
+dialog.warn-toast{display:none;margin:auto;position:fixed;inset:0;translate:none;left:auto;top:auto;height:fit-content;max-height:90dvh;animation:warn-in .3s ease-out,warn-out .5s ease-in 6.5s forwards;box-shadow:0 30px 70px -10px #000c}
+dialog.warn-toast[open]{display:flex}
+dialog.warn-toast::backdrop{background:#0b0b0fb0}
+dialog.warn-toast{box-shadow:0 30px 70px -10px #000c}
+dialog.warn-toast[open]{width:min(460px,90vw);max-width:none;min-height:0;padding:22px 22px 20px;overflow:visible;flex-direction:column;align-items:center}
+dialog.warn-toast[open]{width:min(460px,90vw)!important;max-width:none!important;height:fit-content!important;max-height:90dvh!important;min-height:0!important;overflow:visible!important}
+.warn-ok{margin-top:6px;min-height:50px;width:100%;border-radius:999px;background:#fff;color:#b91c1c;font-weight:900;font-size:1.05rem;letter-spacing:.02em;box-shadow:0 10px 24px -10px #0008}
+.warn-ok:hover{background:#ffe9e9}
+dialog.warn-toast[open]{animation:warn-in .3s ease-out!important}

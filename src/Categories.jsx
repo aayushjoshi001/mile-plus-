@@ -83,10 +83,12 @@ export function CategoryFilter({event,entries,value,select}){
 }
 
 export function CategoryEditor({event}){
+ const [editing,setEditing]=useState(null);
  const [items,set]=useState(()=>categories(event).map((r,i)=>({...r,color:categoryColor(event,r.id),fee:event.fees[i],time:event.times[i]})));
  function add(){
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
   set(old=>[...old,{id,color:categoryPalette.find(c=>!old.some(r=>r.color===c))||categoryColor(event,id),name:'',artwork:races[old.length%3].km,description:'',includes:'',time:'07:00'}]);
+  setEditing(id);
   requestAnimationFrame(()=>document.getElementById('category-'+id)?.focus());
  }
  return <div className="category-editor" id="category-editor">
@@ -97,9 +99,10 @@ export function CategoryEditor({event}){
    set(anniversaryPreset.categories.map(c=>({...c})));
   }}>Use the 1st Anniversary template</button>
   <p className="small muted">Create a category for each distance or entry package. Changes apply to new registrations when you save the event.</p>
-  {items.map((r,i)=><details className="category-form" key={r.id} open={!r.name}>
+  {items.map((r,i)=><details className={'category-form'+(editing===r.id?' editing':'')} key={r.id} open={!r.name||editing===r.id}>
    <summary><span style={{borderLeft:'5px solid '+r.color}}>{String(i+1).padStart(2,'0')}</span>{r.name?titleFor(r):'New category'}<Plus size={17}/></summary>
-   <div className="category-fields">
+   <div className="category-fields" role={editing===r.id?'dialog':undefined} aria-label={editing===r.id?'New category':undefined}>
+    {editing===r.id&&<h3 className="popup-title">New category</h3>}
     <input type="hidden" name="id" value={r.id}/>
     <label>Category name<input id={'category-'+r.id} required name="category" maxLength={40} defaultValue={r.name} placeholder="Community run"/></label>
     <div className="cols"><label>Distance in km (optional)<input type="number" name="km" min=".001" step=".001" max="9999" defaultValue={r.km??''} placeholder="e.g. 3.5"/></label>
@@ -114,7 +117,8 @@ export function CategoryEditor({event}){
     <p className="small muted">Images upload when you save. Empty slots use the selected theme.</p>
     <label>Description<textarea rows={2} name="description" maxLength={300} defaultValue={r.description} placeholder="Who is this category for?"/></label>
     <label>What’s included <small>One item per line</small><textarea rows={3} name="includes" maxLength={400} defaultValue={r.includes} placeholder={'Race beacon\nWater stations\nFinisher medal'}/></label>
-    {items.length>1&&<button type="button" className="text-link remove-category" onClick={()=>{if(!r.name||window.confirm('Remove '+titleFor(r)+' from new signups when you save? Existing entries will be kept.'))set(old=>old.filter(a=>a.id!==r.id))}}><Trash2 size={15}/>Remove category</button>}
+    {editing===r.id&&<div className="popup-actions"><button type="button" className="button primary" onClick={e=>{const box=e.currentTarget.closest('.category-fields');for(const f of box.querySelectorAll('input,select,textarea'))if(!f.checkValidity()){f.reportValidity();return}setEditing(null)}}><Check size={18}/>Add category</button><button type="button" className="button outline" onClick={()=>{set(old=>old.filter(a=>a.id!==r.id));setEditing(null)}}>Cancel</button></div>}
+    {editing!==r.id&&items.length>1&&<button type="button" className="text-link remove-category" onClick={()=>{if(!r.name||window.confirm('Remove '+titleFor(r)+' from new signups when you save? Existing entries will be kept.'))set(old=>old.filter(a=>a.id!==r.id))}}><Trash2 size={15}/>Remove category</button>}
    </div>
   </details>)}
   {items.length<40&&<button type="button" className="button full outline add-category" onClick={add}><Plus size={18}/>Add category</button>}

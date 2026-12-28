@@ -129,7 +129,7 @@ export async function api(request,ownerEnv,ctx){
     return settings?reply({connected:true}):fail('Check the URL, publishable key, and that signups and email are enabled. A connected project cannot be replaced here.');
   }
   if(path==='/api/notifications'){
-    const sql="SELECT prn,distance,category_name,review,reviewed_at FROM entries WHERE review IN ('approved','check') AND ";
+    const sql="SELECT prn,distance,category_name,review,reviewed_at FROM entries WHERE review IN ('approved','check','rejected') AND ";
     const end=' ORDER BY reviewed_at DESC LIMIT 20';
     if(user)return reply((await query(db,sql+'owner_id=?'+end,user.id).all()).results);
     if(!Array.isArray(body.tokens)||!body.tokens.length||body.tokens.length>30||!body.tokens.every(t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t)))return fail('Missing entry keys.');

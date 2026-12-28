@@ -464,9 +464,8 @@ test('Mobile runner submits, organizer reviews by tier, and runner sees the appr
  assert.match(panel.d.querySelector('.runner-category').textContent,/Rhino/);
  assert.equal(panel.d.querySelector('.runner-filter [aria-pressed=true]').dataset.category,'10');
  await panel.click('[data-category="all"]');
- await panel.click('.review-box .outline');
- await panel.fill('.review-box [name=amount]','1500');await panel.fill('.review-box [name=transaction]','TXN12345');
- await panel.click('.review-box [name=verified]');await panel.click('.review-box [value=approve]');
+ await panel.click('.review-box .decide .primary');
+ await panel.click('.review-box .decide-confirm .primary');
  assert.equal((await call('status',runner,{prn:order.prn})).status,'paid');
  Object.defineProperty(mobile.d,'hidden',{value:false});
  await mobile.click('dialog .x');

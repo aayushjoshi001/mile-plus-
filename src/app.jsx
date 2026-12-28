@@ -143,13 +143,14 @@ function Registration({config,initial,showEntry}){
  const [token]=useState(newToken);
  async function submit(e){
   e.preventDefault();if(busy)return;setBusy(true);setError('');
-  dispatchEvent(new CustomEvent('mp-warn',{detail:'Enter your registration code in the payment remarks, or your payment will be invalid.'}));
+  const ack=new Promise(resolve=>dispatchEvent(new CustomEvent('mp-warn',{detail:{resolve,lines:['Enter the code in the remarks during payment from your mobile banking.','Don’t forget to come back and press Confirm payment & register. Until you do, the Mile Plus team won’t be notified.']}})));
   const form=Object.fromEntries(new FormData(e.currentTarget));
   try{
     const data=await request('start',{...form,token,fee:event.fees[chosen],mode,distance:races[chosen].km,categoryId:races[chosen].id,categoryVersion:JSON.stringify([races[chosen],event.times[chosen]])});
     if(!member)storeEntry(token);
+    await ack;
     showEntry(member?{prn:data.prn}:{token},data);
-  }catch(ex){setError(ex.message);setBusy(false)}
+  }catch(ex){dispatchEvent(new Event('mp-warn-close'));setError(ex.message);setBusy(false)}
  }
  const r=races[chosen];
  return <div className={'register-layout c'+artIndex(r)+' step'+step}>
@@ -191,11 +192,12 @@ function Share({event,volume}){
 function ticketStatus(e){
  if(e.status!=='pending')return e.mode==='live'?{key:'approved',label:'Approved',hint:'You are in. Open your pass for race day.',step:3}:{key:'test',label:'Test ticket',hint:'A practice ticket. It is not valid for the race.',step:3};
  if(e.review==='waiting')return {key:'review',label:'Under review',hint:'The club is checking your payment. The decision will show here.',step:2};
+ if(e.review==='rejected')return {key:'rejected',label:'Cancelled',hint:'The club could not match your payment. Contact the organizer.',step:2};
  if(e.review==='check')return {key:'check',label:'Action needed',hint:'Check your transaction ID and send it again.',step:2};
  if(e.expires<Date.now())return {key:'expired',label:'Payment not confirmed',hint:'Open it to check the payment, or pay again.',step:1};
  return {key:'pending',label:'Awaiting payment',hint:'Scan the QR and pay to hold your spot.',step:1};
 }
-const statusIcon={approved:BadgeCheck,test:BadgeCheck,review:Clock3,check:TriangleAlert,expired:TriangleAlert,pending:Wallet};
+const statusIcon={approved:BadgeCheck,test:BadgeCheck,review:Clock3,check:TriangleAlert,rejected:TriangleAlert,expired:TriangleAlert,pending:Wallet};
 function StatusBadge({entry}){
  const s=ticketStatus(entry),Icon=statusIcon[s.key];
  return <em className={'status-badge st-'+s.key}><Icon size={15}/>{s.label}</em>
@@ -210,9 +212,18 @@ function TicketSummary({entry,event}){
  </div>
 }
 function WarnToast(){
- const [msg,setMsg]=useState('');
- useEffect(()=>{let t;const on=e=>{setMsg(e.detail);clearTimeout(t);t=setTimeout(()=>setMsg(''),4000)};addEventListener('mp-warn',on);return()=>{removeEventListener('mp-warn',on);clearTimeout(t)}},[]);
- return msg?<div className="warn-toast" role="alert"><TriangleAlert size={22}/><span><b>Important</b>{msg}</span></div>:null
+ const [warn,setWarn]=useState(null),ref=useRef(null);
+ useEffect(()=>{
+  const on=e=>setWarn(old=>{old?.resolve();return e.detail}),off=()=>setWarn(null);
+  addEventListener('mp-warn',on);addEventListener('mp-warn-close',off);
+  return()=>{removeEventListener('mp-warn',on);removeEventListener('mp-warn-close',off)}
+ },[]);
+ // A modal dialog sits above every other open dialog, so the warning is never hidden behind the registration pop-up.
+ useEffect(()=>{const d=ref.current;if(!d)return;if(d.open)d.close();if(warn)d.showModal()},[warn]);
+ const ok=()=>{warn?.resolve();setWarn(null)};
+ return <dialog ref={ref} className="warn-toast" role="alertdialog" aria-label="Important" onCancel={e=>{e.preventDefault()}}>
+  {warn&&<><TriangleAlert size={22}/><span><b>Important</b>{warn.lines.map(m=><span key={m}>{m}</span>)}</span><button type="button" className="warn-ok" autoFocus onClick={ok}>OK, I understand</button></>}
+ </dialog>
 }
 function Checkout({initial,access,event,onClose}){
  const [entry,setEntry]=useState(initial),[qr,setQr]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -331,7 +342,19 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
  const rows=(filter==='review'?waiting:filter==='paid'?confirmed:filter==='all'?selectedEntries:selectedEntries.filter(e=>filter==='test'?e.mode!=='live':e.status==='pending'&&e.mode==='live'));
  const allWaiting=entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live');
  const approvals=waiting.filter(e=>e.mode==='live').sort((a,b)=>new Date(a.reported_at)-new Date(b.reported_at));
- const card=r=><div className="runner" key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}><span className="runner-category"><i/>{entryLabel(r)}</span><b>{r.name}</b><code className="runner-code" title="Code the runner types in payment remarks">{r.prn}</code><strong>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':'Pending'} · {money(r.fee)}</strong><span>{r.phone} {r.email}</span><small>{r.beacon&&'Beacon #'+String(r.beacon).padStart(4,'0')}{r.trace&&' · '+r.trace}</small><Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/></div>;
+ const stateOf=r=>r.review==='rejected'?['cancelled','Cancelled']:r.mode!=='live'?['test','Test']:r.status==='paid'?['paid','Paid']:r.review==='waiting'?['waiting','Awaiting approval']:r.review==='check'?['check','Recheck ID']:['unpaid','Not paid yet'];
+ const card=r=>{const [st,label]=stateOf(r);return <div className={'runner st-'+st} key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}>
+  <div className="r-head"><span className="runner-category"><i/>{entryLabel(r)}</span><em className={'r-status '+st}>{label}</em></div>
+  <b className="r-name">{r.name}</b>
+  <dl className="r-grid">
+   <div className="r-code"><dt>Payment code</dt><dd><code className="runner-code" title="Code the runner types in payment remarks">{r.prn}</code></dd></div>
+   <div><dt>Entry fee</dt><dd>{money(r.fee)}</dd></div>
+   <div><dt>Beacon</dt><dd>{r.beacon?'#'+String(r.beacon).padStart(4,'0'):'Not assigned'}</dd></div>
+   <div><dt>Phone</dt><dd>{r.phone}</dd></div>
+   <div className="r-wide"><dt>Email</dt><dd>{r.email||'Not given'}</dd></div>
+  </dl>
+  <Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/>
+ </div>};
  function download(){
   function cell(v){let s=String(v??'');return '"'+(/^[\s=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'}
   const csv=[Object.keys(rows[0]).join(','),...rows.map(r=>Object.entries(r).map(([key,val])=>cell(key.endsWith('_at')&&val?new Date(val).toISOString():val)).join(','))].join('\r\n');

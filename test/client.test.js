@@ -93,7 +93,7 @@ async function run(t,width,personal=false){
  assert.equal(d.querySelector('.pick-card .scene h3').textContent,'10K');
  const fill=(sel,v)=>{const el=d.querySelector(sel);el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}))};
  await click('.next-step');fill('[name=name]','Demo Runner');fill('[name=phone]','9800000000');fill('[name=email]','demo@example.test');
- await click('dialog form .primary');
+ await click('dialog form .primary');await click('.warn-ok');
  const image=await find('.qr img');
  const decoded=await loadImage(image.src);
  const c=createCanvas(660,660).getContext('2d');c.drawImage(decoded,0,0);

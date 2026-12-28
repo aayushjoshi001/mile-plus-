@@ -1,10 +1,10 @@
 import {pairedScript} from './gmail.js';
 import {useEffect,useState} from 'react';
-import {Bell,Mail,Check,Clock3,ShieldCheck} from 'lucide-react';
+import {Bell,Mail,Check,Clock3,ShieldCheck,X,TriangleAlert} from 'lucide-react';
 import {entryLabel} from './event.js';
 
 const money=v=>'NPR '+v.toLocaleString('en-US');
-const labels={waiting:'Awaiting review',check:'Check transaction ID',approved:'Approved'};
+const labels={waiting:'Awaiting review',check:'Check transaction ID',approved:'Approved',rejected:'Cancelled'};
 export function ReportPayment({entry,access,request,refresh}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState(false);
  async function report(e){
@@ -81,30 +81,22 @@ export function Review({r,request,reload}){
   const decision=e.nativeEvent.submitter?.value;
   if(!decision)return;
   const data=new FormData(e.currentTarget),retry=decision==='retry';
-  if(decision==='check'&&!window.confirm('Ask the runner to check their transaction ID? Their registration will remain pending.'))return;
   lock(true);fail('');
   try{
-   const resp=await request('organizer/'+(retry?'retry':'review'),{prn:r.prn,review:r.review,reportedAt:r.reported_at,decision,distance:r.distance,amount:Number(data.get('amount')),transaction:data.get('transaction'),confirm:decision==='check'||data.has('verified')});
+   const resp=await request('organizer/'+(retry?'retry':'review'),{prn:r.prn,review:r.review,reportedAt:r.reported_at,decision,distance:r.distance,amount:r.fee,transaction:r.reported_trace||'',confirm:true});
    toggle(false);await reload();
    if(resp.delivery&&!['accepted','in-app only'].includes(resp.delivery))fail('Email was not accepted.');
   }catch(ex){fail(ex.message)}finally{lock(false)}
  }
  return <form className={'review-box '+r.review} onSubmit={submit}>
-  <b>{labels[r.review]} · {r.category_name}</b>
-  <p>{r.reported_trace?'Reported ID · '+r.reported_trace:'Match payment remarks to '+r.prn}</p>
-  {r.reported_remark&&<p>Remark · {r.reported_remark}</p>}
-  <p className="small muted">{new Date(r.reported_at).toLocaleString('en-GB',{timeZone:'Asia/Kathmandu'})} NPT</p>
-  {['accepted','failed'].includes(r.notice_state)&&<p className="small">{waiting?'Admin':'Runner'} email · {r.notice_state==='accepted'?'Accepted for sending':r.notice_state}</p>}
+  <p className="small muted">Payment confirmed by runner {new Date(r.reported_at).toLocaleString('en-GB',{timeZone:'Asia/Kathmandu'})} NPT{r.reported_trace?' · Transaction ID '+r.reported_trace:''}</p>
+  {['accepted','failed'].includes(r.notice_state)&&<p className="small muted">{waiting?'Admin':'Runner'} email · {r.notice_state==='accepted'?'Accepted for sending':r.notice_state}</p>}
   {!open&&r.notice_state==='failed'&&<button disabled={busy} value="retry" formNoValidate className="text-link">Retry email</button>}
-  {waiting&&<button type="button" className="button outline full" onClick={()=>toggle(!open)}><ShieldCheck size={18}/>{open?'Cancel review':'Review payment'}</button>}
-  {open&&waiting&&<>
-   <p>Find the successful incoming credit in Fonepay Business. Check the payer, registration reference, date and exact tier fee.</p>
-   <label>Amount received in NPR<input type="number" inputMode="numeric" min="1" step="1" name="amount" required/></label>
-   <label>Transaction ID from Fonepay<input name="transaction" autoComplete="off" required maxLength={80}/></label>
-   <label className="toggle"><input type="checkbox" required name="verified"/>I verified the payment reference and incoming credit for {r.name} · {entryLabel(r)} · {money(r.fee)}.</label>
-   <button disabled={busy} className="button primary full" value="approve"><Check size={19}/>Approve registration</button>
-   <button disabled={busy} formNoValidate className="button outline full" value="check">Ask runner to check ID</button>
-  </>}
+  {waiting&&!open&&<div className="decide"><button type="button" className="button primary" onClick={()=>toggle('approve')}><Check size={19}/>Approve</button><button type="button" className="button outline cancel" onClick={()=>toggle('reject')}><X size={18}/>Cancel</button></div>}
+  {waiting&&open&&<div className={'decide-confirm '+open}>
+   <TriangleAlert size={34}/><h3>{open==='approve'?'Approve':'Cancel'} {r.name}?</h3><p>{open==='approve'?'Their payment is confirmed and their pass is issued.':'Their registration is cancelled.'}</p><p className="final">This is final. It cannot be changed afterwards.</p>
+   <div className="decide"><button disabled={busy} className="button primary" value={open}><Check size={19}/>Confirm {open==='approve'?'approval':'cancel'}</button><button type="button" disabled={busy} className="button outline" onClick={()=>toggle(false)}>Back</button></div>
+  </div>}
   {error&&<p className="error" role="alert">{error}</p>}
  </form>
 }
@@ -128,5 +120,5 @@ export function Notifications({request,member,keys,entries,paused}){
  },[paused,member]);
  if(!notice||paused)return null;
  function dismiss(){try{localStorage.setItem('mp-seen-'+notice.prn,String(notice.reviewed_at))}catch{}set(null)}
- return <div className="payment-alert" role="status"><Bell size={20}/><button onClick={()=>{dismiss();entries()}}>{entryLabel(notice)} · {notice.review==='approved'?'Registration approved! View pass':'Check your transaction ID in My ticket'}</button><button aria-label="Dismiss notification" onClick={dismiss}>×</button></div>
+ return <div className="payment-alert" role="status"><Bell size={20}/><button onClick={()=>{dismiss();entries()}}>{entryLabel(notice)} · {notice.review==='approved'?'Registration approved! View pass':notice.review==='rejected'?'Registration cancelled. See My ticket':'Check your transaction ID in My ticket'}</button><button aria-label="Dismiss notification" onClick={dismiss}>×</button></div>
 }
