@@ -153,3 +153,9 @@ test('Club reel supports initial Safari requests, seeking, retries, suffixes and
  assert.equal((await get('bytes='+size+'-')).status,416);
  assert.equal((await get('bytes=25-3')).status,416);
 });
+
+test('Pages cannot be framed by other sites',async()=>{
+ const {security}=await import('../worker/headers.js');
+ assert.match(security['Content-Security-Policy'],/frame-ancestors 'self'/);
+ assert.equal(security['X-Frame-Options'],'SAMEORIGIN');
+});
