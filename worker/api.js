@@ -187,7 +187,7 @@ export async function api(request,ownerEnv,ctx){
       return configReply(env,event);
     }
     if(path==='/api/organizer/list'){
-      const rows=await query(db,'SELECT prn,beacon,name,phone,email,distance,category_id,category_name,category_time,category_description,category_includes,fee,mode,status,created_at,paid_at,trace,review,reported_trace,reported_at,reviewed_at,notice_state FROM entries ORDER BY created_at DESC,prn LIMIT 250 OFFSET ?',Number.isSafeInteger(body.offset)&&body.offset>=0?body.offset:0).all();
+      const rows=await query(db,'SELECT prn,beacon,name,phone,email,distance,category_id,category_name,category_time,category_description,category_includes,fee,mode,status,created_at,paid_at,trace,review,reported_trace,reported_remark,reported_at,reviewed_at,notice_state FROM entries ORDER BY created_at DESC,prn LIMIT 250 OFFSET ?',Number.isSafeInteger(body.offset)&&body.offset>=0?body.offset:0).all();
       return reply(rows.results);
     }
     return fail('Unknown action.',404);

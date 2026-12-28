@@ -9,16 +9,17 @@ export function ReportPayment({entry,access,request,refresh}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState(false);
  async function report(e){
   e.preventDefault();if(busy)return;
-  const transaction=new FormData(e.currentTarget).get('transaction');
+  const data=new FormData(e.currentTarget),transaction=data.get('transaction'),remark=data.get('remark');
   setBusy(true);setError('');
   try{
-   await request('report',{...access,transaction,confirm:true});
+   await request('report',{...access,transaction,remark,confirm:true});
    setSent(true);await refresh();
   }catch(ex){setError(ex.message)}finally{setBusy(false)}
  }
  if(sent||entry.review==='waiting')return <div className="report-box" role="status"><Clock3/><h3>Payment under review</h3><p>Your request is in the admin queue. An admin will check your {entryLabel(entry)} payment of {money(entry.fee)}. You can close this screen and check My entry later.</p><b>Keep your receipt. Please don’t pay again.</b></div>
  return <form className="report-box" onSubmit={report}>
   {entry.review==='check'?<p role="alert" className="error">The club couldn’t match your payment. Check the ID on your receipt or contact the organizer. Don’t pay again.</p>:<h3>Already paid?</h3>}
+  <label>Remark you typed in the payment<input name="remark" required autoComplete="off" placeholder={entry.prn} maxLength={80}/></label>
   <label>Fonepay transaction ID {entry.review!=='check'&&<small>(optional)</small>}<input name="transaction" required={entry.review==='check'} autoComplete="off" placeholder="ID on your payment receipt" minLength={4} maxLength={80}/></label>
   <p className="small muted">Confirm only after sending {money(entry.fee)} for the {entryLabel(entry)}. The club will check its receiving account.</p>
   {error&&<p role="alert" className="error">{error}</p>}
@@ -26,7 +27,7 @@ export function ReportPayment({entry,access,request,refresh}){
  </form>
 }
 
-export function MailSetup({request,expanded,onChange}){
+export function MailSetup({request,expanded,onChange,superAdmin}){
  const [pair,setPair]=useState('');
  const [provider,choose]=useState('gmail'),[copied,copy]=useState(false);
  const [info,set]=useState(null),[busy,lock]=useState(false),[error,fail]=useState(''),[note,say]=useState('');
@@ -42,8 +43,9 @@ export function MailSetup({request,expanded,onChange}){
   }catch(ex){fail(ex.message)}finally{lock(false)}
  }
  return <details className="mail-setup" open={expanded||undefined}><summary><Mail size={18}/> Payment emails <small>{info?.enabled?(info.testOnly?'Admin test only':info.provider==='gmail'?'Gmail connected':'Resend connected'):'Set up email'}</small></summary>
-  {info&&<form key={info.enabled?info.to+(info.url||info.from):'off'} onSubmit={save} autoComplete="off">
-   <p className="small muted">When runners confirm payment, the admin receives a review request. Only an admin can approve payment.</p>
+  {info&&!superAdmin&&<p className="small muted">{info.enabled?'Payment alerts go to '+info.to+'.':'Payment emails are off.'} Only the Super Admin can change this.</p>}
+  {info&&superAdmin&&<form key={info.enabled?info.to+(info.url||info.from):'off'} onSubmit={save} autoComplete="off">
+   <p className="small muted">When runners confirm payment, this inbox gets an email with their name, phone, category, fee and payment remark. Only an admin can approve payment.</p>
    <label>Send with<select name="provider" value={provider} onChange={e=>choose(e.target.value)}><option value="gmail">Gmail · No domain needed</option><option value="resend">Resend</option></select></label>
    <label>Admin inbox<input required name="to" type="email" defaultValue={info.to} placeholder="club@gmail.com"/></label>
    {provider==='gmail'?<>
@@ -90,6 +92,7 @@ export function Review({r,request,reload}){
  return <form className={'review-box '+r.review} onSubmit={submit}>
   <b>{labels[r.review]} · {r.category_name}</b>
   <p>{r.reported_trace?'Reported ID · '+r.reported_trace:'Match payment remarks to '+r.prn}</p>
+  {r.reported_remark&&<p>Remark · {r.reported_remark}</p>}
   <p className="small muted">{new Date(r.reported_at).toLocaleString('en-GB',{timeZone:'Asia/Kathmandu'})} NPT</p>
   <p className="small">{waiting?'Admin':'Runner'} email · {r.notice_state==='accepted'?'Accepted for sending':r.notice_state}</p>
   {!open&&['failed','not configured','queued'].includes(r.notice_state)&&<button disabled={busy} value="retry" formNoValidate className="text-link">Retry email</button>}

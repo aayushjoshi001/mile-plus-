@@ -107,7 +107,8 @@ async function run(t,width,personal=false){
   await click('dialog .x');await click('.my-entry');await click('.entry-row');
  }
  assert.equal(d.querySelector('.ticket-pass'),null);
- await click('.report-box .primary');await find('.report-box[role=status]');
+ await click('.report-box .primary');assert.equal(d.querySelector('.report-box[role=status]'),null);
+ fill('.report-box [name=remark]','MP remark');await click('.report-box .primary');await find('.report-box[role=status]');
  assert.equal(d.querySelector('.ticket-pass'),null);
  await click('dialog .x');await click('footer button');await click('.tabs button:nth-child(5)');
  assert.match((await find('.runner')).textContent,/Demo Runner/);

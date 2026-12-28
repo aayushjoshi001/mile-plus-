@@ -318,7 +318,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     {!approvals.length?<div className="empty approvals-empty"><ShieldCheck size={34}/><h3>No payments to approve</h3><p>{busy?'Checking entries…':'When a runner confirms payment, they appear here.'}</p></div>:approvals.map(card)}
   </>:<>
     <CategoryFilter event={event} entries={entries} value={tier} select={setTier}/>
-    <MailSetup onChange={emailRequired=>update(old=>({...old,emailRequired}))} request={request} expanded={location.hash==='#emails'}/>
+    <MailSetup onChange={emailRequired=>update(old=>({...old,emailRequired}))} request={request} expanded={location.hash==='#emails'} superAdmin={config.member?.role==='super_admin'}/>
     <button className="queue-summary" aria-pressed={filter==='review'} onClick={()=>{setFilter(filter==='review'?'all':'review')}}><Clock3 size={19}/>{waiting.length} awaiting review <b>{filter==='review'?'All statuses':'Review payments'}</b></button>
     <div className="totals"><span>{confirmed.length} paid {confirmed.length===1?'entry':'entries'}</span><span>{money(confirmed.reduce((n,r)=>n+r.fee,0))} collected</span></div>
     <div className="controls runner-controls"><select aria-label="Filter entries" value={filter} onChange={ev=>setFilter(ev.target.value)}><option value="all">All entries</option><option value="review">Needs review</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="test">Test</option></select>

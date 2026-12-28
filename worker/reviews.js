@@ -57,7 +57,8 @@ async function deliver(env,row){
  const amount=[row.category_name,row.distance?row.distance+'K':''].filter(Boolean).join(' · ')+' · NPR '+row.fee.toLocaleString('en-US');
  const subject='Mile Plus • '+(waiting?'Payment review':paid?'Registration approved':'Check payment details')+' • '+amount;
  const text=waiting?
-  'A runner reported a payment.\nCategory and expected fee: '+amount+'\nRegistration: '+row.prn+'\nReported transaction: '+(row.reported_trace||'Check the payment remarks for the registration code')+'\n\nCompare the incoming credit and reference in your Fonepay account. Approve only from Organizer → Runners.\n'+site(env)+'#reviews':
+  'A runner reported a payment.\nCategory and expected fee: '+amount+'\nRegistration: '+row.prn+'\n\nConfirmed by: '+row.name+'\nPhone: '+row.phone+'\nEmail: '+(row.email||'Not given')+'\nRemark typed by runner: '+(row.reported_remark||'Not given')+
+  '\nReported transaction: '+(row.reported_trace||'Not given. Check the payment remarks for the registration code')+'\n\nCompare the incoming credit and reference in your Fonepay account. Approve only from Organizer → Runners.\n'+site(env)+'#reviews':
   (paid?'Congratulations! Your registration is approved. Open My entry for your race pass and beacon pickup details.':'We could not match your payment. Open My entry to check your transaction ID. Do not pay again.')+
   '\n'+amount+'\nRegistration: '+row.prn+'\nUse your original account or browser.\n'+site(env)+'#entries';
  let state='failed';
@@ -82,19 +83,24 @@ export async function notifyReview(env,prn,ctx){
 export async function report(env,row,body,ctx){
  if(row.channel!=='personal'||row.mode!=='live'||row.status!=='pending')return fail('This entry cannot be submitted for manual review.',409);
  const trace=clean(body.transaction).toUpperCase();
+ const remark=clean(body.remark).replace(/[\p{C}\s]+/gu,' ').trim();
+ if(remark.length>80)return fail('Keep the payment remark under 80 characters.');
  if(body.confirm!==true||(trace&&!transaction(trace))||(row.review==='check'&&!trace))return fail('Check the transaction ID from your receipt.');
  if(row.review==='waiting')return row.reported_trace===trace?response({review:'waiting'}):fail('This payment is already in review.',409);
  const now=Date.now();
- const result=await env.DB.prepare(`UPDATE entries SET review='waiting',reported_at=?,reported_trace=?,notice_state='queued'
+ const result=await env.DB.prepare(`UPDATE entries SET review='waiting',reported_at=?,reported_trace=?,reported_remark=?,notice_state='queued'
   WHERE prn=? AND status='pending' AND (review IS NULL OR review='check')
-  AND EXISTS(SELECT 1 FROM payment_profile WHERE id=1 AND account_key=entries.merchant)`).bind(now,trace,row.prn).run();
+  AND EXISTS(SELECT 1 FROM payment_profile WHERE id=1 AND account_key=entries.merchant)`).bind(now,trace,remark,row.prn).run();
  if(!result.meta.changes)return fail('The entry or receiving account changed. Refresh and contact the club.',409);
  await notifyReview(env,row.prn,ctx);
  return response({review:'waiting'});
 }
 
 export async function reviewAction(env,user,action,body,ctx){
- if(action==='mail')return setup(env,body);
+ if(action==='mail'){
+  if(body.action!=='read'&&user.role!=='super_admin')return fail('Only the Super Admin can change payment emails.',403);
+  return setup(env,body);
+ }
  const db=env.DB,row=await getEntry(db,clean(body.prn));
  if(!row||!row.review||body.reportedAt!==row.reported_at||body.review!==row.review)return fail('Review changed. Refresh the list.',409);
  if(action==='retry'){
