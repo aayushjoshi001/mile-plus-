@@ -1,3 +1,4 @@
+import {runnerHeaders} from './RunnerAuth.jsx';
 import {useState,useEffect,useRef} from 'react';
 import {Images,Play,Camera,Upload,Check,Link2} from 'lucide-react';
 
@@ -142,7 +143,7 @@ export function AlbumManager({albums,initial,request,save}){
    for(const file of files){
     setNote('Uploading '+(done+1)+' of '+files.length+'… Keep this window open.');
     const body=await resizePhoto(file);
-    const res=await fetch('/api/albums/'+volume,{method:'POST',body,headers:{'Content-Type':'image/jpeg'}});
+    const res=await fetch('/api/albums/'+volume,{method:'POST',body,headers:{...await runnerHeaders(),'Content-Type':'image/jpeg'}});
     const result=await res.json();
     if(!res.ok)throw Error(result.error||'Photo upload failed.');
     save(volume,result);done++;

@@ -22,7 +22,7 @@ Open [Profile](https://mile-plus-run-club-chitwan.binayak-gaut-6211.chatgpt.site
 | Admin (club organizer) | Everything a runner can do, plus race setup, fees, payment settings, reconciliation, albums and the runner list with CSV export. |
 | Super Admin (developer) | Everything an Admin can do, plus adding and removing individual club admins. |
 
-In Profile, switch between the portals available for your account. To add a team member open **Super Admin → Manage admins**. Enter their ChatGPT sign-in email, choose Add admin and confirm. Use Remove beside any email to revoke that person's access without affecting other admins. The removed account returns to Runner on its next request and keeps its personal entries. This changes the person's role inside the app. **Site sharing is separate.** On a private site, give the owner or runners permission to visit through Sites sharing. They need only visitor access to the site itself. No invitations are sent by the role form.
+To add a team member open **Super Admin → Manage admins**. Enter their ChatGPT sign-in email, choose Add admin and confirm. Use Remove beside any email to revoke that person's access without affecting other admins. The removed account returns to Runner on its next request and keeps its personal entries. This changes the person's role inside the app. **Site sharing is separate.** On a private site, give the owner or runners permission to visit through Sites sharing. They need only visitor access to the site itself. No invitations are sent by the role form.
 
 The first time you sign in, choose **Edit profile** to add a name, Nepal mobile number, city and preferred category. Your profile fills in future registrations. You can still register someone else using different details. The signed-in account that creates an entry keeps that entry.
 
@@ -34,10 +34,33 @@ After building, run `node scripts/mobile-file.mjs --profiles` to generate `dist/
 
 The private Sites access gate requires a ChatGPT account before the website loads. Keep it private for setup. Allow public visits only when ready for independent runner logins. Keep the hosted staff identity checks in place.
 
-1. In your Supabase project enable email signups, email confirmation and Google under Authentication. Set up Google OAuth with the Supabase callback URL shown in the provider settings. Keep the Google secret inside Supabase.
+1. In your Supabase project enable email signups and email confirmation under Authentication. Google is optional: the button is hidden until it is enabled. Set up Google OAuth with the Supabase callback URL shown in the provider settings. Keep the Google secret inside Supabase.
 2. Set the Supabase Site URL and allowed redirect URL to https://mile-plus-run-club-chitwan.binayak-gaut-6211.chatgpt.site/ including the trailing slash. Open confirmation links in the original browser for PKCE. Configure production email delivery before launch.
-3. Under **Super Admin profile → Runner sign-in**, enter the project URL and the public key beginning with `sb_publishable_`. Never supply a service role key. The one-time connection verifies both providers. Host deployments can also supply SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Changing projects separates account histories.
-4. Test signup, email confirmation and Google login. A Supabase account is always a Runner, even if its email matches an Admin. Profiles and entries remain in D1. Existing ChatGPT-linked entries stay with their original identities.
+3. Under **Super Admin profile → Runner sign-in**, enter the project URL and the public key beginning with `sb_publishable_`. Never supply a service role key. The one-time connection verifies that email signups are enabled. Host deployments can also supply SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Changing projects separates account histories.
+4. Test signup, email confirmation, login, password reset and Google login. A project connected this way creates Runners only, even if an email matches an Admin. Profiles and entries remain in D1. Existing ChatGPT-linked entries stay with their original identities.
+
+To test locally, copy .env.example to .env and set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Add http://localhost:5173/ to the allowed redirect URLs in Supabase. Run `npm run dev:guest` and open http://localhost:5173/#profile. `npm run dev` always shows the simulated developer instead of the login form.
+
+## Roles with Supabase login
+
+Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPER_ADMIN_EMAIL on the host to make Supabase the only sign-in. ChatGPT sign-in and its identity headers are then ignored. Use this on any host other than the original Sites deployment.
+
+- The confirmed SUPER_ADMIN_EMAIL account is Super Admin. It signs up through the normal form and chooses its own password.
+- **Super Admin profile → Manage admins** adds or removes admins by email. The change applies on that person's next page load.
+- Everyone else is a Runner.
+
+Keep **Confirm email** on in Supabase. While it is off, nobody gets staff access, because anyone could sign up with a staff email. The local `npm run dev:guest` server skips this rule so you can test with confirmation off. Before launch, connect an email service, turn confirmation back on and delete test accounts under **Authentication → Users**. Sign up the Super Admin account and check its role before opening the site to the public.
+
+Projects connected through the admin panel instead of host settings stay runner-only.
+
+## Host on Cloudflare
+
+wrangler.jsonc describes the Worker, its D1 database and its R2 photo bucket. Photos and pages are served as static files. Test locally with `npx wrangler d1 migrations apply DB --local` and `npx wrangler dev`.
+
+1. Run `npx wrangler login`, then `npx wrangler d1 create mile-plus` and `npx wrangler r2 bucket create mile-plus-photos`. Add the printed database_id to the d1_databases entry.
+2. Run `npx wrangler d1 migrations apply DB --remote`. Repeat this whenever a migration is added.
+3. Set each name listed under secrets in wrangler.jsonc with `npx wrangler secret put NAME`. PUBLIC_URL is the live address used in emails.
+4. Run `npx wrangler deploy`. Add the live address with a trailing slash to the Site URL and redirect URLs in Supabase.
 
 ## Race beacons
 

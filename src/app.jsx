@@ -464,7 +464,7 @@ function App(){
    {celebrate&&<ConfettiRain/>}
    {burst>0&&<PopperBurst key={burst}/>}
    {celebrate&&loaded&&<Welcome event={event} onOpen={fireBurst}/>}
-   <Header entries={myEntries} profile={profile} member={member} loaded={loaded} showPrizes={event.brand?.showPrizes!==false}/>
+   <Header entries={myEntries} profile={profile} member={member} loaded={loaded} showPrizes={event.brand?.showPrizes===true}/>
    {loaded&&config.signedIn!==undefined&&<Notifications request={request} member={member} keys={saved} entries={myEntries} paused={!!modal}/>}
    <main>
     <Hero blocked={!!modal} showFilm={()=>setModal({id:'film'})} event={event} open={open&&mode!=='offline'}/>
@@ -487,12 +487,12 @@ function App(){
       </div></article>)}
      </div>
     </section>
-    {event.brand?.showPrizes!==false&&<Prizes event={event} onReach={celebrate?fireBurst:undefined}/>}
+    {event.brand?.showPrizes===true&&<Prizes event={event} onReach={celebrate?fireBurst:undefined}/>}
     <RaceDay event={event}/>
     <Albums albums={albums} photos={photos} open={openAlbum} failed={albumError} retry={loadAlbums} instagram={<InstagramLink/>}/>
     <Faq config={config}/>
    </main>
-   <footer><div className="wrap"><Logo/><p>{event.title} {event.subtitle} · {event.date.slice(0,4)}</p>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer'})}><Settings2 size={18}/>Organizer</button>:config.signedIn!==undefined&&<button className="text-link" onClick={profile}>{member?'My profile':'Sign in'}</button>}</div></footer>
+   <footer><div className="wrap"><Logo/><p>{event.title} {event.subtitle} · {event.date.slice(0,4)}</p><a className="text-link" href="/privacy">Privacy policy</a>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer'})}><Settings2 size={18}/>Organizer</button>:config.signedIn!==undefined&&<button className="text-link" onClick={profile}>{member?'My profile':'Sign in'}</button>}</div></footer>
    {modal?.id==='profile'&&<Profile races={races} Modal={Modal} close={close} member={member} request={request} entries={myEntries}
      update={next=>setConfig(old=>({...old,member:next}))} runnerAuth={config.runnerAuth} offline={config.signedIn===undefined}
      register={canRegister?()=>register(preferred):null} manage={tab=>setModal({id:'organizer',tab})} tokens={saved()} forget={forget}/>}

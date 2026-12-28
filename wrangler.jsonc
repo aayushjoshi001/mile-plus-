@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mile-plus",
+  "main": "dist/cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "build": {"command": "node scripts/build.mjs"},
+  "assets": {"directory": "dist/cloudflare/public"},
+  "d1_databases": [{"binding": "DB", "database_name": "mile-plus", "database_id": "660c342e-2bf7-4b1d-8ff5-0c602f91a32f", "migrations_dir": "drizzle"}],
+  // Photo uploads need R2 turned on in the Cloudflare dashboard. Then create the bucket and uncomment:
+  // "r2_buckets": [{"binding": "BUCKET", "bucket_name": "mile-plus-photos"}],
+  // Never sign anyone in without these. Add their values with: npx wrangler secret put NAME
+  "secrets": {"required": ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPER_ADMIN_EMAIL", "PUBLIC_URL", "FONEPAY_CONFIG_KEY"]}
+}

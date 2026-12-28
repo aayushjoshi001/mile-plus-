@@ -37,11 +37,11 @@ function move(list,i,by){
 export function Branding({event,request,update,role}){
  const saved=event.brand||{};
  const [banners,setBanners]=useState(saved.banners||[]),[partners,setPartners]=useState(saved.partners||[]);
- const [prizes,setPrizes]=useState(saved.prizes||defaultPrizes),[showPrizes,setShowPrizes]=useState(saved.showPrizes!==false);
+ const [prizes,setPrizes]=useState(saved.prizes||defaultPrizes),[showPrizes,setShowPrizes]=useState(saved.showPrizes===true);
  const theme=themes.some(t=>t.id===event.theme)?event.theme:'normal',superAdmin=role==='super_admin';
  const [name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[msg,setMsg]=useState('');
  const bannerInput=useRef(null),logoInput=useRef(null);
- const dirty=JSON.stringify([banners,partners,prizes,showPrizes])!==JSON.stringify([saved.banners||[],saved.partners||[],saved.prizes||defaultPrizes,saved.showPrizes!==false]);
+ const dirty=JSON.stringify([banners,partners,prizes,showPrizes])!==JSON.stringify([saved.banners||[],saved.partners||[],saved.prizes||defaultPrizes,saved.showPrizes===true]);
  const chooseTheme=value=>run(async()=>{update(await request('organizer/theme',{theme:value}));setMsg((themes.find(t=>t.id===value)?.name||'The')+' theme is live for every visitor.')});
  async function run(fn){
   if(busy)return;setBusy(true);setError('');setMsg('');
@@ -117,7 +117,7 @@ export function Branding({event,request,update,role}){
   </section>
   <section>
    <h3>Podium prizes</h3>
-   <p className="small muted">Shown to runners in the Podium prizes section for 1st, 2nd and 3rd place. These are sample prizes until you replace them.</p>
+   <p className="small muted">Shown to runners in the Podium prizes section for 1st, 2nd and 3rd place. The section stays hidden until you enter the real prizes and tick the box below.</p>
    <div className="prize-edit">
     {['1st place','2nd place','3rd place'].map((label,i)=><div key={label} className={'prize-row p'+(i+1)}>
      <b>{label}</b>

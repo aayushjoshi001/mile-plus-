@@ -113,12 +113,12 @@ test('Older guest entries link only once with the original browser key and match
 });
 
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function view(t,get,identity,width=390,hash='#profile'){
+async function view(t,get,identity,width=390,hash='#profile',external,prepare=()=>{}){
  const dom=new JSDOM(await (await get('/')).text(),{url:url+'/'+hash,runScripts:'outside-only'});
  const w=dom.window,d=w.document;
- t.after(()=>w.close());
+ t.after(()=>w.close());prepare(w);
  Object.defineProperty(w,'innerWidth',{value:width});
- w.fetch=(path,init={})=>get(path,{...init,headers:{...init.headers,...identity}});
+ w.fetch=(path,init={})=>external&&String(path).startsWith('https://')?external(String(path),init):get(path,{...init,headers:{...init.headers,...identity}});
  d.fonts={ready:Promise.resolve()};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
  w.HTMLDialogElement.prototype.close=function(){this.open=false};
@@ -190,8 +190,9 @@ test('Supabase connection is restricted and verified external users can never be
  t.after(()=>globalThis.fetch=old);
  globalThis.fetch=async(url,{headers})=>{
   assert.equal(headers.apikey,config.key);
-  if(url===config.url+'/auth/v1/settings')return Response.json({external:{email:true,google:true}});
+  if(url===config.url+'/auth/v1/settings')return Response.json({external:{email:true,google:false}});
   assert.equal(url,config.url+'/auth/v1/user');
+  if(headers.Authorization==='Bearer outage')return new Response('',{status:503});
   return headers.Authorization==='Bearer valid'?Response.json({email_confirmed_at:'2026',id:'dev',email:'dev@example.test',user_metadata:{role:'admin'}}):new Response('',{status:401});
  };
  await call('account/supabase',dev,config);
@@ -201,6 +202,7 @@ test('Supabase connection is restricted and verified external users can never be
  assert.equal(info.member.role,'runner');assert.equal(info.member.provider,'supabase');
  assert.equal(info.organizer,false);
  await call('organizer/list',auth,{},403);
+ await call('event',{...dev,'x-runner-token':'outage'},undefined,503);
  await call('event',{...dev,'x-runner-token':'expired'},undefined,401);
  await call('organizer/qr',dev,receiver);
  const one=reg(),first=await call('start',auth,one);
@@ -217,7 +219,118 @@ test('Configured runner page offers Google and email sign-up',async t=>{
  assert.match((await find('.runner-login')).textContent,/Continue with Google/);
  await click('.runner-login .tabs button:last-child');
  assert.equal(d.querySelector('.runner-login input[type=password]').autocomplete,'new-password');
- assert.match(d.querySelector('.runner-login .primary').textContent,/Create runner account/);
+ assert.match(d.querySelector('.runner-login .primary').textContent,/Create account/);
+});
+
+test('Email login, sign-up, confirmation, reset and new password work against Supabase',async t=>{
+ const base='https://sample.supabase.co/auth/v1/';
+ const {get}=setup({SUPABASE_URL:'https://sample.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_demo'});
+ const account={id:'u1',aud:'authenticated',email:'sam@example.test',email_confirmed_at:'2026',user_metadata:{full_name:'Sam Rana'}};
+ const jwt=['{"alg":"HS256"}',JSON.stringify({sub:'u1',exp:4e9}),'sig'].map(v=>Buffer.from(v).toString('base64url')).join('.');
+ const session={access_token:jwt,refresh_token:'r',token_type:'bearer',expires_in:3600,expires_at:4e9,user:account};
+ const old=globalThis.fetch;t.after(()=>globalThis.fetch=old);
+ globalThis.fetch=async()=>Response.json(account);
+ const calls=[];
+ async function supabase(url,init){
+  const path=url.replace(base,'').split('?')[0],body=init.body?JSON.parse(init.body):null;
+  calls.push({url,path,body,method:init.method});
+  const deny=(code,status=400)=>Response.json({code,msg:code},{status,headers:{'X-Supabase-Api-Version':'2024-01-01'}});
+  if(path==='settings')return Response.json({external:{email:true,google:false}});
+  if(path==='signup')return Response.json({...account,email_confirmed_at:null,identities:[]});
+  if(path==='token'&&url.includes('grant_type=password'))return deny(body.password==='right-password'?'email_not_confirmed':'invalid_credentials');
+  if(path==='token'&&url.includes('grant_type=pkce'))return body.auth_code==='good'?Response.json(session):deny('flow_state_not_found',404);
+  if(path==='user')return Response.json(account);
+  if(path==='recover'||path==='resend')return Response.json({});
+  throw Error('Unexpected '+url);
+ }
+ const last=path=>calls.findLast(c=>c.path===path);
+ const page=await view(t,get,{},390,'#profile',supabase);
+ const send=async()=>{page.d.querySelector('.runner-login').requestSubmit();await delay(120)};
+ await page.find('.runner-login');await delay(40);
+ assert.doesNotMatch(page.d.querySelector('.runner-login').textContent,/Google/);
+ await page.fill('[name=email]','sam@example.test');await page.fill('[name=password]','nope');await send();
+ assert.match(page.d.querySelector('.runner-login [role=alert]').textContent,/don’t match/);
+ await page.fill('[name=password]','right-password');await send();
+ assert.match(page.d.querySelector('.runner-login [role=alert]').textContent,/Confirm your email/);
+ await page.click('.runner-login [role=alert] + .member-logout');await delay(80);
+ assert.equal(last('resend').body.type,'signup');
+ await page.click('.runner-login .tabs button:last-child');
+ await page.fill('[name=name]','Sam Rana');await page.fill('[name=password]','right-password');await send();
+ assert.equal(last('signup').body.data.full_name,'Sam Rana');
+ assert.match(last('signup').url,/redirect_to=https%3A%2F%2Fclub\.example\.test%2F(&|$)/);
+ assert.match(page.d.querySelector('.runner-login [role=status]').textContent,/Check your email/);
+ await page.click('.runner-login > .member-logout');await send();
+ assert.equal(last('recover').body.email,'sam@example.test');
+ assert.match(page.d.querySelector('.runner-login [role=status]').textContent,/reset link/);
+
+ // Follow the emailed link in the same browser, using the verifier it stored.
+ const key='mile-plus-sample.supabase.co-code-verifier',verifier=page.w.localStorage.getItem(key);
+ assert.match(verifier,/recovery/i);
+ const back=await view(t,get,{},390,'?code=good',supabase,w=>w.localStorage.setItem(key,verifier));
+ assert.equal((await back.find('dialog h2')).textContent,'Choose a new password');
+ assert.equal(back.w.location.search,'');
+ await back.fill('[name=password]','brand-new-pass');await back.fill('[name=repeat]','different-pass');
+ const save=async()=>{back.d.querySelector('.member-form').requestSubmit();await delay(120)};
+ await save();assert.match(back.d.querySelector('.member-form [role=alert]').textContent,/don’t match/);
+ await back.fill('[name=repeat]','brand-new-pass');await save();
+ assert.equal(last('user').method,'PUT');assert.equal(last('user').body.password,'brand-new-pass');
+ assert.match((await back.find('dialog [role=status]')).textContent,/Password changed/);
+ assert.equal(back.d.querySelector('.member-identity strong').textContent,'Sam Rana');
+
+ // A stale or wrong-browser link explains itself and leaves the site usable.
+ const stale=await view(t,get,{},390,'?code=bad',supabase,w=>w.localStorage.setItem(key,verifier));
+ assert.match((await stale.find('.runner-login [role=alert]')).textContent,/couldn’t sign you in from that link/);
+});
+
+test('Hosted Supabase login gives one form and takes roles from confirmed emails only',async t=>{
+ const base='https://sample.supabase.co/auth/v1/';
+ const {call,get,env}=setup({SUPABASE_URL:'https://sample.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_demo'});
+ const old=globalThis.fetch;t.after(()=>globalThis.fetch=old);
+ let autoconfirm=false;
+ const people={boss:'Dev@Example.test',gita:'gita@gmail.com',ram:'ram@gmail.com'},unconfirmed=new Set();
+ globalThis.fetch=async(url,{headers,redirect})=>{
+  assert.equal(redirect,'manual'); // Cloudflare rejects 'error'.
+  if(url===base+'settings')return Response.json({external:{email:true},mailer_autoconfirm:autoconfirm});
+  assert.equal(url,base+'user');
+  const id=headers.Authorization.slice(7);
+  return people[id]?Response.json({id,email:people[id],email_confirmed_at:unconfirmed.has(id)?null:'2026',user_metadata:{role:'super_admin'}}):new Response('',{status:401});
+ };
+ const as=id=>({'x-runner-token':id}),role=async id=>(await call('event',as(id))).member.role;
+ // Identity headers mean nothing here, whoever sends them.
+ const forged=await call('event',dev);
+ assert.equal(forged.member,null);assert.equal(forged.organizer,false);
+ await call('organizer/list',dev,{},403);
+ assert.equal((await call('event',{...dev,...as('ram')})).member.role,'runner');
+
+ assert.equal(await role('boss'),'super_admin');assert.equal(await role('gita'),'runner');
+ await call('organizer/list',as('gita'),{},403);
+ const add={email:'Gita@gmail.com',action:'add',revision:0,confirm:true};
+ await call('account/admin',as('gita'),add,403);
+ await call('account/admin',as('boss'),add);
+ assert.equal(await role('gita'),'admin');assert.equal(await role('ram'),'runner');
+ await call('organizer/list',as('gita'),{});
+ await call('albums',as('gita'),{action:'link',volume:3,link:'https://photos.app.goo.gl/sample'});
+ await call('account/admin',as('gita'),{...add,email:'ram@gmail.com',revision:1},403);
+
+ unconfirmed.add('gita');await call('event',as('gita'),undefined,401);unconfirmed.clear();
+ autoconfirm=true;
+ for(const id of ['boss','gita']){assert.equal(await role(id),'runner');await call('organizer/list',as(id),{},403)}
+ // Local testing may lift this. A text setting on a real host may not.
+ env.LOCAL_UNCONFIRMED_STAFF='true';assert.equal(await role('boss'),'runner');
+ env.LOCAL_UNCONFIRMED_STAFF=true;assert.equal(await role('boss'),'super_admin');assert.equal(await role('gita'),'admin');assert.equal(await role('ram'),'runner');
+ delete env.LOCAL_UNCONFIRMED_STAFF;
+ autoconfirm=false;
+ await call('account/admin',as('boss'),{...add,action:'remove',email:'gita@gmail.com',revision:1});
+ assert.equal(await role('gita'),'runner');
+
+ const guest=await view(t,get,{});
+ await guest.find('.runner-login');
+ assert.doesNotMatch(guest.d.querySelector('dialog').textContent,/ChatGPT|Admin|portal/);
+ const page=await view(t,get,as('boss'));
+ assert.equal((await page.find('dialog h2')).textContent,'Super Admin profile');
+ assert.equal(page.d.querySelector('.portal-switch'),null);assert.ok(page.d.querySelector('.member-entries'));
+ await page.click('.access-link');
+ assert.doesNotMatch(page.d.querySelector('.admin-access').textContent,/ChatGPT|private site/);
 });
 
 const receiver={action:'configure',confirm:true,payee:'Example Club',payload:'SIMULATED-NON-PAYABLE-CLUB-QR'};

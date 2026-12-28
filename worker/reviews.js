@@ -1,7 +1,8 @@
 import {gmailUrl,sendGmail} from './gmail.js';
 import {encrypt,decrypt} from './connection.js';
 
-const base='https://mile-plus-run-club-chitwan.binayak-gaut-6211.chatgpt.site/';
+// Set PUBLIC_URL on every host except the original site.
+const site=env=>env.PUBLIC_URL?.trim().replace(/\/*$/,'/')||'https://mile-plus-run-club-chitwan.binayak-gaut-6211.chatgpt.site/';
 const clean=v=>typeof v==='string'?v.trim():'';
 export const validEmail=v=>!!v&&v.length<=254&&/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v);
 const transaction=v=>/^[A-Z0-9][A-Z0-9_.:/-]{3,79}$/.test(v);
@@ -19,7 +20,7 @@ export async function runnerMail(env){
 async function send(config,to,subject,text,id){
  if(config.provider==='gmail')return sendGmail(config,to,subject,text,id);
  const result=await fetch('https://api.resend.com/emails',{
-  method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+  method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
   headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json','Idempotency-Key':id},
   body:JSON.stringify({from:'Mile Plus Run Club <'+config.from+'>',to:[to],subject,text})
  });
@@ -43,7 +44,7 @@ async function setup(env,body){
  if(body.action!=='connect'||!validEmail(config.to)||!validEmail(config.from)||!/^re_[A-Za-z0-9_-]{8,200}$/.test(config.key))return fail('Check the inbox, verified sender and Resend API key.');
  const sealed=await encrypt(env,config,'notifications');
  let sent=false;
- try{sent=await send(config,config.to,'Mile Plus • Payment alerts test','This inbox will receive manual payment alerts. Review credits in Fonepay before approving registrations.\n'+base+'#reviews',crypto.randomUUID())}catch{}
+ try{sent=await send(config,config.to,'Mile Plus • Payment alerts test','This inbox will receive manual payment alerts. Review credits in Fonepay before approving registrations.\n'+site(env)+'#reviews',crypto.randomUUID())}catch{}
  if(!sent&&gmail)return fail('Gmail did not confirm the test. Check your pairing key, deployment access and daily quota. Previous settings are unchanged.',502);
  if(!sent&&testSender(config))return fail('Use your Resend account email as the admin inbox and check your sending key. Previous settings are unchanged.',502);
  if(!sent)return fail('Test email failed. Check the verified sender, recipient and Resend key. Previous settings are unchanged.',502);
@@ -56,9 +57,9 @@ async function deliver(env,row){
  const amount=[row.category_name,row.distance?row.distance+'K':''].filter(Boolean).join(' · ')+' · NPR '+row.fee.toLocaleString('en-US');
  const subject='Mile Plus • '+(waiting?'Payment review':paid?'Registration approved':'Check payment details')+' • '+amount;
  const text=waiting?
-  'A runner reported a payment.\nCategory and expected fee: '+amount+'\nRegistration: '+row.prn+'\nReported transaction: '+(row.reported_trace||'Check the payment remarks for the registration code')+'\n\nCompare the incoming credit and reference in your Fonepay account. Approve only from Organizer → Runners.\n'+base+'#reviews':
+  'A runner reported a payment.\nCategory and expected fee: '+amount+'\nRegistration: '+row.prn+'\nReported transaction: '+(row.reported_trace||'Check the payment remarks for the registration code')+'\n\nCompare the incoming credit and reference in your Fonepay account. Approve only from Organizer → Runners.\n'+site(env)+'#reviews':
   (paid?'Congratulations! Your registration is approved. Open My entry for your race pass and beacon pickup details.':'We could not match your payment. Open My entry to check your transaction ID. Do not pay again.')+
-  '\n'+amount+'\nRegistration: '+row.prn+'\nUse your original account or browser.\n'+base+'#entries';
+  '\n'+amount+'\nRegistration: '+row.prn+'\nUse your original account or browser.\n'+site(env)+'#entries';
  let state='failed';
  try{
   const config=await mailConfig(env);

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mile-plus",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/dev.mjs"],
+      "port": 5173
+    },
+    {
+      "name": "mile-plus-guest",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/dev.mjs", "--guest"],
+      "port": 5173
+    }
+  ]
+}

@@ -162,6 +162,12 @@ dialog.album-details{width:min(94%,940px);border-radius:17px}
 .faq{border-top:1px solid var(--line)}
 footer .wrap{min-height:108px}
 footer p{color:#ccc;font-size:.9375rem}
+.policy{max-width:760px;padding:40px 0 72px}
+.policy h1{text-shadow:none!important;font:400 clamp(2.4rem,7vw,3.6rem)/1.1 Anton,sans-serif;text-transform:uppercase;margin:22px 0 8px}
+.policy h2{font-size:1.3rem;margin:32px 0 8px}
+.policy p,.policy li{margin-top:10px;line-height:1.6}
+.policy ul{margin:0;padding-left:22px}
+.policy p a{color:var(--accent);text-decoration:underline}
 footer .text-link:hover,.film .ig:hover,.album .ig:hover{color:#ff7075}
 dialog.film,dialog.album{background:#171717;color:#fff;max-height:96dvh;border-radius:15px}
 dialog.film{width:min(95%,calc(42dvh + 20px),470px)}
@@ -403,6 +409,10 @@ select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='ht
 .profile{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0}
 .profile small{display:block;color:var(--muted)}
 .qr-preview{display:block;width:205px;max-width:100%;margin-inline:auto}
+.button.google{background:white;color:#1f1f1f;border:1px solid #747775;gap:12px;font-weight:600;letter-spacing:0}
+.button.google:hover:not(:disabled){background:#f3f6fc;box-shadow:0 1px 3px #0003}
+.or{display:flex;margin-top:20px;align-items:center;gap:14px;color:var(--muted);font-size:.9rem}
+.or:before,.or:after{content:"";flex:1;border-top:1px solid var(--line)}
 .divider{margin:24px 0;border-top:1px solid var(--line)}
 .file-label{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:1.5px dashed #da9296;background:#fff7f7;color:#b1131e;border-radius:13px;cursor:pointer}
 .file-label:focus-within{outline:3px solid #3086ff;outline-offset:3px}
@@ -584,7 +594,7 @@ select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='ht
  .navbar .logo{width:90px}
 }
 
-.runner-login .tabs{margin-top:20px}
+.runner-login .tabs{margin-top:16px}
 .runner-login{padding-bottom:12px}
 .tier-5{--tier:#65e4c3}
 .tier-10{--tier:#b6a4ff}
@@ -804,16 +814,13 @@ dialog.album{width:min(96vw,1080px,116dvh);background:#101010;border:1px solid #
 .scene.uploaded-scene:before{background:linear-gradient(130deg,#000b,transparent 75%)}
 .bib-art .beacon-artwork{position:relative;display:block;width:39%;aspect-ratio:1;object-fit:contain;border-radius:9px}
 .reserved-art{width:56px;height:56px;object-fit:contain;border-radius:7px}
-.portal-switch{display:flex;gap:4px;background:#f1f1ef;border-radius:14px;padding:4px;margin-bottom:16px}
-.portal-switch button{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:9px 1px;font-size:.79rem;line-height:1.15;font-weight:750;border-radius:11px}
-.portal-switch button[aria-pressed=true]{background:#191919;color:white;box-shadow:0 2px 5px #0002}
 .admin-access h3{font-size:1.06rem;margin:22px 0 6px}
 .admin-item{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #eee;font-size:.9rem;font-weight:600}
 .admin-item span{flex:1;min-width:0}
 .admin-item svg{flex:none;color:var(--accent)}
 .admin-item .button{padding:7px 12px;font-size:.82rem}
 .admin-access form{margin-top:22px}
-@media(max-width:420px){.art-slots{gap:9px}.art-slot{font-size:.81rem}.art-upload img+span{font-size:.7rem}.portal-switch button{font-size:.74rem}}
+@media(max-width:420px){.art-slots{gap:9px}.art-slot{font-size:.81rem}.art-upload img+span{font-size:.7rem}}
 
 .category-color{font-size:.92rem;margin-bottom:18px}
 .category-color>div,.category-color label,.category-color button,.runner-filter>div,.runner-filter button,.runner .runner-category{display:flex;align-items:center}
