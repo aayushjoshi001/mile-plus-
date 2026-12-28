@@ -136,6 +136,22 @@ async function view(t,get,identity,width=390,hash='#profile',external,prepare=()
  await find('.account-button:not(:disabled)');
  return {find,click,fill,d,w};
 }
+test('Celebration welcome opens once per visit on the home page and stays away from sign-in and direct links',async t=>{
+ const {get,call}=setup();
+ const closed=await view(t,get,{},390,'');
+ assert.equal(closed.d.querySelector('.welcome'),null);
+ await call('organizer/theme',dev,{theme:'celebration'});
+ const home=await view(t,get,{},390,'');
+ await home.find('.welcome');await home.click('.welcome-go');
+ assert.equal(home.d.querySelector('.welcome'),null);
+ assert.equal(home.w.sessionStorage.getItem('mp-welcome'),'1');
+ const again=await view(t,get,{},390,'',undefined,w=>w.sessionStorage.setItem('mp-welcome','1'));
+ assert.equal(again.d.querySelector('.welcome'),null);
+ for(const path of ['#profile','#entries','?code=abc','?error=access_denied','?phone=home']){
+  const page=await view(t,get,{},390,path);await delay(30);
+  assert.equal(page.d.querySelector('.welcome'),null,path);
+ }
+});
 test('Guest sign-in, runner edit, saved preferences and registration defaults in the mobile interface',async t=>{
  const {get,call}=setup();
  await call('organizer/qr',dev,receiver);
