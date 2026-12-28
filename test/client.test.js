@@ -109,8 +109,10 @@ async function run(t,width,personal=false){
  assert.equal(d.querySelector('.ticket-pass'),null);
  await click('.report-box .primary');await find('.ticket-summary.st-review');
  assert.equal(d.querySelector('.ticket-pass'),null);
- await click('dialog .x');await click('footer button');await click('.tabs button:nth-child(5)');
+ await click('dialog .x');await click('footer button');await click('.tabs button:nth-child(4)');
  assert.match((await find('.runner')).textContent,/Demo Runner/);
+ await click('.tabs button:nth-child(5)');
+ assert.equal(d.querySelector('.runner'),null);
  assert.match(d.querySelector('.totals').textContent,/0 approved/);
  await click('.tabs button:first-child');fill('[name=fee1]','1750');await click('dialog .primary');
  await find('.notice');assert.equal(d.querySelector('.race-card.c1 strong').textContent,'NPR 1,750');

@@ -395,7 +395,8 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
  // Registered, but the runner has not pressed Confirm payment. Cancelled and test entries only show in the full list.
  const unpaid=selectedEntries.filter(e=>e.mode==='live'&&e.status==='pending'&&!['waiting','rejected'].includes(e.review));
  const groups=[['paid','Approved',confirmed,BadgeCheck],['review','To approve',waiting,Clock3],['unpaid','Not paid',unpaid,Wallet]];
- const rows=groups.find(([id])=>id===filter)?.[2]||selectedEntries;
+ // Runners lists only approved runners. Unpaid and waiting ones are handled in Approvals.
+ const rows=confirmed;
  const allWaiting=entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live');
  const approvals=waiting.filter(e=>e.mode==='live').sort((a,b)=>new Date(a.reported_at)-new Date(b.reported_at));
  const stateOf=r=>r.review==='rejected'?['cancelled','Cancelled']:r.mode!=='live'?['test','Test']:r.status==='paid'?['paid','Approved']:r.review==='waiting'?['waiting','To approve']:r.review==='check'?['check','Recheck ID']:['unpaid','Not paid'];
@@ -436,15 +437,20 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     <ErrorText text={error}/>
     {!approvals.length?<div className="empty approvals-empty"><ShieldCheck size={34}/><h3>No payments to approve</h3><p>{busy?'Checking entries…':'When a runner confirms payment, they appear here.'}</p></div>:<div className="card-grid">{approvals.map(card)}</div>}
   </>:<>
-    <CategoryFilter event={event} entries={entries} value={tier} select={setTier}/>
-    <div className="status-filter" role="group" aria-label="Filter by status">{groups.map(([id,label,list,Icon])=><button type="button" key={id} className={'sf-'+id} aria-pressed={filter===id} onClick={()=>setFilter(filter===id?'all':id)}><Icon size={20}/><b>{list.length}</b><span>{label}</span></button>)}</div>
-    {filter!=='all'&&<button type="button" className="text-link show-all" onClick={()=>setFilter('all')}>Show all {selectedEntries.length} runners</button>}
+    <CategoryFilter event={event} entries={entries.filter(r=>r.mode==='live'&&r.status==='paid')} value={tier} select={setTier}/>
     <div className="totals"><span>{confirmed.length} approved</span><span>{money(confirmed.reduce((n,r)=>n+r.fee,0))} collected</span></div>
     <div className="controls runner-controls">    <button aria-label="Refresh" title="Refresh payment status" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button>
     <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button><button disabled={!rows.length} className="button outline mini" onClick={()=>window.print()}><Printer size={17}/>Print</button></div>
     <ErrorText text={error}/>
     <p className="muted small">Only entries you approve count as paid. Confirm the incoming credit in Fonepay before approving.</p>
-    {!rows.length?<p className="empty">{busy?'Checking entries…':'No entries in this view.'}</p>:rows.map(card)}
+    {!rows.length?<p className="empty">{busy?'Checking entries…':'No approved runners yet. They appear here after you approve them in Approvals.'}</p>:<div className="cat-groups">{(()=>{
+      const order=[...categories(event).map(c=>c.id)];for(const r of rows)if(!order.includes(r.category_id))order.push(r.category_id);
+      return order.map(id=>{const list=rows.filter(r=>r.category_id===id);if(!list.length)return null;const first=list[0],c=categories(event).find(x=>x.id===id),title=c?titleFor(c):entryLabel(first)+' (archived)',paid=list.filter(r=>r.mode==='live'&&r.status==='paid');
+       return <section className="cat-group" key={id} style={{'--category-color':categoryColor(event,id)}}>
+        <h4 className="cat-head"><i/><b>{title}</b><span>{list.length} {list.length===1?'runner':'runners'}</span><span>{paid.length} approved · {money(paid.reduce((n,r)=>n+r.fee,0))}</span></h4>
+        <div className="card-grid">{list.map(card)}</div>
+       </section>})
+     })()}</div>}
     <table className="print-sheet"><caption>{event.title} {event.subtitle} · Runners · {new Date().toLocaleDateString('en-GB')}</caption>
      <thead><tr>{['#','Remark code','Name','Phone','Email','Category','Beacon','Fee','Status'].map(h=><th key={h}>{h}</th>)}</tr></thead>
      <tbody>{rows.map((r,i)=><tr key={r.prn} style={{'--fill':categoryColor(event,r.category_id)}}><td>{i+1}</td><td><b>{r.prn}</b></td><td>{r.name}</td><td>{r.phone}</td><td>{r.email}</td><td>{entryLabel(r)}</td><td>{r.beacon?String(r.beacon).padStart(4,'0'):''}</td><td>{money(r.fee)}</td><td>{stateOf(r)[1]}</td></tr>)}</tbody></table>

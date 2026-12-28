@@ -1778,3 +1778,12 @@ dialog.full.wide .modal-inner:has(.approvals-top){max-width:none!important;width
 .card-grid .runner .r-head{flex-direction:column;align-items:flex-start;gap:6px;align-self:end}
 .card-grid .runner .r-name{align-self:start;margin-top:8px;overflow-wrap:anywhere}
 .card-grid .runner .decide .button{white-space:nowrap;padding-inline:8px;min-height:44px}
+
+/* Runners: grouped by category, same long coloured rows */
+dialog.full.wide .modal-inner:has(.card-grid){max-width:none!important;width:100%;padding-inline:clamp(14px,2.5vw,36px)}
+.cat-groups{display:grid;gap:26px}
+.cat-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--category-color) 14%,#fff);border-left:8px solid var(--category-color);font-size:1rem}
+.cat-head i{width:16px;height:16px;border-radius:50%;background:var(--category-color);box-shadow:0 0 0 3px #fff}
+.cat-head b{font:400 1.5rem/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.cat-head span{font-weight:700;font-size:.86rem;color:#444}
+.cat-head span:last-child{margin-left:auto}

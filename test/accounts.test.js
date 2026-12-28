@@ -530,7 +530,7 @@ test('Leaving the payment QR asks first, unfinished entries reopen, and only unc
  assert.equal(done.d.querySelector('.checkout'),null);
 });
 
-test('Runners can be filtered by status, and Admin and Super Admin see the remark code after approval',async t=>{
+test('Runners lists only approved runners, and Admin and Super Admin see the remark code after approval',async t=>{
  const {call,get}=setup();
  await call('account/admin',dev,assign);await call('organizer/qr',dev,receiver);
  const add=async who=>(await call('start',who,{...registration(),token:[...crypto.getRandomValues(new Uint8Array(32))].map(v=>v.toString(16).padStart(2,'0')).join('')})).prn;
@@ -541,13 +541,9 @@ test('Runners can be filtered by status, and Admin and Super Admin see the remar
  for(const staff of [owner,dev]){
   const page=await view(t,get,staff,390,'#runners');await page.find('.runner');
   const codes=()=>[...page.d.querySelectorAll('.runner .runner-code')].map(x=>x.textContent).sort();
-  assert.deepEqual([...page.d.querySelectorAll('.status-filter b')].map(x=>x.textContent),['1','1','1']);
-  assert.equal(codes().length,3);
-  for(const [id,prn,label] of [['paid',approved,'Approved'],['review',waiting,'To approve'],['unpaid',unpaid,'Not paid']]){
-   await page.click('.sf-'+id);
-   assert.deepEqual(codes(),[prn]);assert.equal(page.d.querySelector('.runner .r-status').textContent,label);
-  }
-  await page.click('.show-all');assert.equal(codes().length,3);
+  assert.deepEqual(codes(),[approved]);
+  assert.equal(page.d.querySelector('.runner .r-status').textContent,'Approved');
+  assert.equal(page.d.querySelector('.status-filter'),null);
  }
 });
 
