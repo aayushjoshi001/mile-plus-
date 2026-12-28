@@ -1,5 +1,4 @@
 import {useEffect,useState,useRef} from 'react';
-import {Pause,Play} from 'lucide-react';
 
 function useMotion(){
  const query='(prefers-reduced-motion: reduce)';
@@ -14,13 +13,6 @@ function useMotion(){
  const paused=override??reduced;
  return [paused,()=>setOverride(!paused),reduced];
 }
-function MotionButton({paused,toggle,label}){
- const title=(paused?'Play ':'Pause ')+label;
- return <button type="button" aria-label={title} title={title} className="motion-button" onClick={toggle}>
-    {paused?<Play size={14} fill="currentColor"/>:<Pause size={14} fill="currentColor"/>}
- </button>
-}
-
 export function useSlideshow(count,blocked){
  const [paused,toggle]=useMotion();
  const [slide,setSlide]=useState({active:0,previous:-1,back:false});
@@ -54,17 +46,16 @@ export function useSlideshow(count,blocked){
 
 export function BannerImages({items,state}){
  return <div className={'banner-rail'+(state.back?' backwards':'')} aria-live="off">
-  {items.map(([name,desc],i)=><div key={name} className={'banner-frame shot-'+i+(i===state.active?(state.previous===-1?' current':' current entering'):i===state.previous?' leaving':'')} aria-hidden={i!==state.active}>
-   <img src={'/'+name+'.webp'} fetchPriority={i===0?'high':'low'} alt={desc}/>
+  {items.map(([name,desc,src],i)=><div key={name} className={'banner-frame shot-'+i+(src?' custom':'')+(i===state.active?(state.previous===-1?' current':' current entering'):i===state.previous?' leaving':'')} aria-hidden={i!==state.active}>
+   <img src={src||'/'+name+'.webp'} fetchPriority={i===0?'high':'low'} alt={desc}/>
   </div>)}
  </div>
 }
 export function BannerControls({items,state}){
  return <div className="banner-controls">
   <div className="slides" role="group" aria-label="Banner photos">
-   {items.map(([name,desc],i)=><button key={name} aria-label={'Show banner '+(i+1)+' of '+items.length+'. '+desc} aria-pressed={state.active===i} onClick={()=>state.change(i,i<state.active)}><span/></button>)}
+   {items.length>1&&items.map(([name,desc],i)=><button key={name} aria-label={'Show banner '+(i+1)+' of '+items.length+'. '+desc} aria-pressed={state.active===i} onClick={()=>state.change(i,i<state.active)}><span/></button>)}
   </div>
-  <MotionButton paused={state.paused} toggle={state.toggle} label="banner slideshow"/>
  </div>
 }
 
@@ -81,7 +72,19 @@ const albumPartners=[
  ['Clear Vision Optical',433,622,233,188,76],
  ...partners
 ];
+// Club-uploaded logos (from the admin Branding tab). When present they replace the built-in ones everywhere.
+let brand=null;
+export function setBrand(value){brand=value||null}
+export const customBanners=()=>brand?.banners||[];
+function CustomMarks({duplicate,list}){
+ return <div className="marks" aria-hidden={duplicate}>
+  {list.map(({id,name,w,h})=><span key={id} className="mark-clip standalone-mark" style={{width:Math.min(150,Math.max(64,Math.round(58*w/h))),aspectRatio:w+'/'+h}} role="img" aria-label={name}>
+   <img alt="" src={'/api/art/'+id} width={w} height={h} draggable="false"/>
+  </span>)}
+ </div>
+}
 export function Marks({duplicate,all=false}){
+ if(brand?.partners?.length)return <CustomMarks duplicate={duplicate} list={brand.partners}/>;
  return <div className="marks" aria-hidden={duplicate}>
   {(all?albumPartners:partners).map(([name,x,y,w,h,width,src])=><span key={name} className={src?'mark-clip standalone-mark':'mark-clip'} style={{width,aspectRatio:w+'/'+h}} role="img" aria-label={name}>
    {src?<img alt="" src={src} width={w} height={h} draggable="false"/>:<img alt="" src="/partners.webp" width="1080" height="1350" draggable="false" style={{width:100*1080/w+'%',left:-100*x/w+'%',top:-100*y/h+'%'}}/>}
@@ -89,7 +92,7 @@ export function Marks({duplicate,all=false}){
  </div>
 }
 export function Partners({blocked,frame=false}){
- const [paused,toggle,reduced]=useMotion();
+ const [paused,,reduced]=useMotion();
  return <section className={frame?'frame-partners':'partners'} aria-label={frame?'Sponsors and partners':'Gift partners'}>
   <div className="wrap partner-row">
    {!frame&&<h2 id="partner-title">Gift partners</h2>}
@@ -98,7 +101,6 @@ export function Partners({blocked,frame=false}){
      {[0,1,2,3].map(i=><Marks key={i} duplicate={i>0} all={frame}/>)}
     </div>
    </div>
-   <MotionButton paused={paused} toggle={toggle} label="partner logos"/>
   </div>
  </section>
 }

@@ -141,6 +141,7 @@ export async function api(request,ownerEnv,ctx){
       if(!event)return fail('Check your event details. Give each category a unique name and distance combination, a positive whole-rupee fee and a start time.');
       const previous=await settings(db);
       event.categoryColors={...previous.categoryColors};
+      if(previous.brand)event.brand=previous.brand;
       for(const {id} of event.categories){
         const color=body.categoryColors?.[id];
         if(color===undefined)continue;
@@ -148,6 +149,20 @@ export async function api(request,ownerEnv,ctx){
         event.categoryColors[id]=color.toLowerCase();
       }
       if(!await knownArt(db,event.categories))return fail('Upload the selected images again.');
+      await mutate(db,'INSERT INTO race_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config',JSON.stringify(event));
+      return configReply(env,event);
+    }
+    if(path==='/api/organizer/brand'){
+      const ids=Array.isArray(body.banners)?body.banners:null,logos=Array.isArray(body.partners)?body.partners:null;
+      if(!ids||!logos||ids.length>6||logos.length>12||!ids.every(imageId)||new Set(ids).size!==ids.length)return fail('Check the banner photos.');
+      const partners=[];
+      for(const p of logos){
+        const name=str(p?.name),w=Number(p?.w),h=Number(p?.h);
+        if(!imageId(p?.id)||name.length<2||name.length>60||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>4000||h>4000)return fail('Give every logo a name and image.');
+        partners.push({id:p.id,name,w,h});
+      }
+      if(!await knownArt(db,[...ids.map(id=>({cover:id})),...partners.map(p=>({cover:p.id}))]))return fail('Upload the images again.');
+      const event={...await settings(db),brand:{banners:ids,partners}};
       await mutate(db,'INSERT INTO race_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config',JSON.stringify(event));
       return configReply(env,event);
     }

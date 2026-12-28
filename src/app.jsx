@@ -7,7 +7,8 @@ import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import QRCode from 'qrcode';
 import {Albums,AlbumDetails,AlbumManager,volumeInfo,presentVolume} from './Albums.jsx';
-import {Partners,BannerImages,BannerControls,useSlideshow} from './Movement.jsx';
+import {Partners,BannerImages,BannerControls,useSlideshow,setBrand} from './Movement.jsx';
+import {Branding} from './Branding.jsx';
 import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
@@ -275,7 +276,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
   saveFile('\uFEFF'+csv,'text/csv;charset=utf-8','mile-plus-'+filter+'.csv')
  }
  return <>
-  <div className="tabs">{[['event','Event & fees'],['payments','Payments'],['albums','Albums'],['approvals','Approvals'],['list','Runners']].map(([v,t])=><button key={v} aria-pressed={tab===v} onClick={()=>{setTab(v);setError('');setMessage('')}}>{t}{v==='approvals'&&allWaiting.length>0&&<span className="tab-count" aria-label={allWaiting.length+' pending'}>{allWaiting.length}</span>}</button>)}</div>
+  <div className="tabs">{[['event','Event & fees'],['payments','Payments'],['albums','Albums'],['approvals','Approvals'],['list','Runners'],['brand','Branding']].map(([v,t])=><button key={v} aria-pressed={tab===v} onClick={()=>{setTab(v);setError('');setMessage('')}}>{t}{v==='approvals'&&allWaiting.length>0&&<span className="tab-count" aria-label={allWaiting.length+' pending'}>{allWaiting.length}</span>}</button>)}</div>
   {tab==='albums'?<AlbumManager albums={albums} save={saveAlbum} initial={initialVolume} request={request}/>:tab==='event'?<form onSubmit={save} onChange={()=>setMessage('')}>
     <div className="cols"><label>Event name, first line<input name="title" maxLength={15} required defaultValue={event.title}/></label><label>Second line<input name="subtitle" maxLength={15} required defaultValue={event.subtitle}/></label></div>
     <div className="cols"><label>Race date<input type="date" required name="date" defaultValue={event.date}/></label><label>Start location<input required name="venue" maxLength={56} defaultValue={event.venue}/></label></div>
@@ -285,7 +286,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     <p className="muted small">Manual approval only. Set your QR in Payments and approve runners who have paid in Approvals.</p>
     <ErrorText text={error}/>{message&&<p className="notice" role="status">{message}</p>}
     <button disabled={busy} className="button full primary">{busy?<Spinner/>:<Check/>}Save event</button>
-  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:tab==='approvals'?<>
+  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:tab==='brand'?<Branding event={event} request={request} update={update}/>:tab==='approvals'?<>
     <div className="approvals-head"><div><h3>Pending approvals</h3><p className="muted small">Runners who say they have paid. Match each one to the incoming credit in Fonepay, then approve.</p></div><button aria-label="Refresh" title="Refresh" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button></div>
     <CategoryFilter event={event} entries={entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live')} value={tier} select={setTier}/>
     <div className="totals approvals-total"><span>{approvals.length} awaiting approval</span><span>{money(approvals.reduce((n,r)=>n+r.fee,0))} to verify</span></div>
@@ -345,7 +346,9 @@ function Header({entries,member,profile,loaded}){
  </div></header>
 }
 function Hero({event,open,showFilm,blocked}){
- const slideshow=useSlideshow(heroPhotos.length,blocked);
+ const custom=event.brand?.banners||[];
+ const items=custom.length?custom.map(id=>[id,event.title+' '+event.subtitle+' banner','/api/art/'+id]):heroPhotos;
+ const slideshow=useSlideshow(items.length,blocked);
  const [widths,setWidths]=useState([1,1]);
  const title=useRef(null);
  useEffect(()=>{
@@ -357,7 +360,7 @@ function Hero({event,open,showFilm,blocked}){
   return ()=>window.removeEventListener('resize',resize);
  },[event.title,event.subtitle]);
  return <section className="hero" aria-label="Run overview" {...slideshow.swipe}>
-  <BannerImages items={heroPhotos} state={slideshow}/>
+  <BannerImages items={items} state={slideshow}/>
   <div className="wrap intro">
    <div className={'status'+(!open?' closed':'')}><i/>{open?'Registration open':'Registration closed'}</div>
    <h1 ref={title} aria-label={event.title+' '+event.subtitle}>{[event.title,event.subtitle].map((line,i)=><span key={i} style={{transform:'scaleX('+widths[i]+') skewX(-8deg)'}}>{line}</span>)}</h1>
@@ -365,7 +368,7 @@ function Hero({event,open,showFilm,blocked}){
    <div className="actions"><a className="button signup" href="#distances">{open?'Register now':'View categories'}</a>
     <button className="watch" onClick={showFilm}><span className="play"><Play fill="currentColor" size={16}/></span>Watch reel</button>
    </div>
-   <BannerControls items={heroPhotos} state={slideshow}/>
+   <BannerControls items={items} state={slideshow}/>
   </div>
  </section>
 }
@@ -426,6 +429,7 @@ function App(){
   openLink();window.addEventListener('hashchange',openLink);
   return ()=>window.removeEventListener('hashchange',openLink);
  },[loaded,organizer]);
+ setBrand(event.brand);
  const races=categories(event);
  const preferred=Math.max(0,races.findIndex(r=>r.id===String(member?.distance)));
  const myEntries=()=>setModal({id:'entries'});

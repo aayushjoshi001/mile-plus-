@@ -966,3 +966,32 @@ dialog:not(.film):not(.album):not(.album-details):not(.wide) .choice{padding-blo
 dialog:not(.film):not(.album):not(.album-details):not(.wide) .personal .qr{max-width:300px}
 dialog:not(.film):not(.album):not(.album-details):not(.wide) .pay-amount strong{font-size:3rem}
 @media(max-width:760px){dialog:not(.film):not(.album):not(.album-details):not(.wide){width:94vw;height:90dvh}dialog:not(.film):not(.album):not(.album-details):not(.wide) .modal-inner{padding:22px 18px 30px}}
+
+/* Custom hero banners */
+.banner-frame.custom img{width:100%;left:0;object-position:center;filter:saturate(1.1) contrast(1.04) brightness(.98)}
+.banner-controls{gap:0}
+
+/* Branding tab */
+.branding section{margin-bottom:30px}
+.branding h3{font-size:1.35rem;margin-bottom:6px}
+.branding p{margin-bottom:14px}
+.brand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.brand-tile{margin:0;border-radius:14px;overflow:hidden;background:#eee;border:1px solid #e1e1e3;box-shadow:0 10px 24px -16px #0f0f1155}
+.brand-tile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.brand-tile figcaption{display:flex;align-items:center;gap:4px;padding:6px 8px;background:#fff;font-weight:750;font-size:.85rem}
+.brand-tile figcaption span{flex:1;text-align:center}
+.brand-tile button{width:32px;height:32px;display:grid;place-items:center;border-radius:8px}
+.brand-tile button:hover:not(:disabled){background:#f1f1f3}
+.brand-tile button:last-child{color:#b50e1b}
+.brand-add{aspect-ratio:16/9;min-height:120px;border:2px dashed #c9c9ce;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-weight:700;transition:border-color .15s,color .15s,background .15s}
+.brand-add:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:#fff6f6}
+.logo-list{display:grid;gap:10px;margin-bottom:14px}
+.logo-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:10px;border:1px solid #e1e1e3;border-radius:14px;background:#fff}
+.logo-row input{margin:0;min-height:44px}
+.logo-thumb{width:96px;height:56px;display:grid;place-items:center;background:repeating-conic-gradient(#f3f3f4 0 25%,#fff 0 50%) 0 0/14px 14px;border-radius:9px}
+.logo-thumb img{max-width:88px;max-height:48px;object-fit:contain}
+.logo-add{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.logo-add label{flex:1;min-width:200px;margin:0}
+.logo-add .button{min-height:52px}
+@media(max-width:600px){.logo-row{grid-template-columns:auto minmax(0,1fr) auto}.logo-row .iconbtn:nth-of-type(1),.logo-row .iconbtn:nth-of-type(2){display:none}}
+input[hidden]{display:none}

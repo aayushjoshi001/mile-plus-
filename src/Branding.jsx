@@ -1,0 +1,109 @@
+import {useRef,useState} from 'react';
+import {Check,ImagePlus,Plus,Trash2,ArrowLeft,ArrowRight} from 'lucide-react';
+import {runnerHeaders} from './RunnerAuth.jsx';
+
+export const MAX_BANNERS=6,MAX_PARTNERS=12;
+
+// Re-encode in the browser, then store. Logos stay PNG so transparency survives.
+async function uploadImage(file,{max,png}){
+ if(file.size>20*1024*1024)throw Error('Choose an image smaller than 20 MB.');
+ const img=new Image(),url=URL.createObjectURL(file);
+ let blob,w,h;
+ try{
+  img.src=url;await img.decode();
+  const scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  w=Math.max(1,Math.round(img.naturalWidth*scale));h=Math.max(1,Math.round(img.naturalHeight*scale));
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');
+  if(!png){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}
+  ctx.drawImage(img,0,0,w,h);
+  blob=await new Promise(resolve=>canvas.toBlob(resolve,png?'image/png':'image/jpeg',.86));
+ }catch{throw Error('Cannot read this image. Try a PNG, JPEG or WebP.')}
+ finally{URL.revokeObjectURL(url)}
+ if(!blob||blob.size>2097152)throw Error('This image is too detailed. Use a smaller one.');
+ const res=await fetch('/api/art',{method:'POST',headers:await runnerHeaders(),body:blob});
+ const data=await res.json();
+ if(!res.ok||!data.id)throw Error(data.error||'Image upload failed.');
+ return {id:data.id,w,h};
+}
+
+function move(list,i,by){
+ const next=list.slice(),j=i+by;
+ if(j<0||j>=next.length)return list;
+ [next[i],next[j]]=[next[j],next[i]];return next;
+}
+
+export function Branding({event,request,update}){
+ const saved=event.brand||{};
+ const [banners,setBanners]=useState(saved.banners||[]),[partners,setPartners]=useState(saved.partners||[]);
+ const [name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[msg,setMsg]=useState('');
+ const bannerInput=useRef(null),logoInput=useRef(null);
+ const dirty=JSON.stringify([banners,partners])!==JSON.stringify([saved.banners||[],saved.partners||[]]);
+ async function run(fn){
+  if(busy)return;setBusy(true);setError('');setMsg('');
+  try{await fn()}catch(ex){setError(ex.message)}finally{setBusy(false)}
+ }
+ const addBanners=e=>{
+  const files=[...e.target.files];e.target.value='';
+  run(async()=>{
+   const added=[];
+   for(const file of files.slice(0,MAX_BANNERS-banners.length))added.push((await uploadImage(file,{max:1920,png:false})).id);
+   setBanners(old=>[...old,...added]);
+  });
+ };
+ const addLogo=e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  if(name.trim().length<2){setError('Enter the sponsor’s name first.');return}
+  run(async()=>{
+   const {id,w,h}=await uploadImage(file,{max:600,png:true});
+   setPartners(old=>[...old,{id,name:name.trim().slice(0,60),w,h}]);setName('');
+  });
+ };
+ function save(){
+  run(async()=>{
+   const data=await request('organizer/brand',{banners,partners});
+   update(data);setMsg('Saved. Runners now see these images and logos everywhere.');
+  });
+ }
+ return <div className="branding">
+  <section>
+   <h3>Top banner images</h3>
+   <p className="small muted">These photos sit behind “{event.title} {event.subtitle}” at the top of the home page and rotate every few seconds. Wide, bright photos work best. {banners.length?'':'Until you add one, the club’s original photos are shown.'}</p>
+   <div className="brand-grid">
+    {banners.map((id,i)=><figure key={id} className="brand-tile">
+     <img src={'/api/art/'+id} alt={'Banner '+(i+1)}/>
+     <figcaption>
+      <button type="button" aria-label="Move earlier" disabled={i===0||busy} onClick={()=>setBanners(move(banners,i,-1))}><ArrowLeft size={16}/></button>
+      <span>{i+1}</span>
+      <button type="button" aria-label="Move later" disabled={i===banners.length-1||busy} onClick={()=>setBanners(move(banners,i,1))}><ArrowRight size={16}/></button>
+      <button type="button" aria-label={'Remove banner '+(i+1)} disabled={busy} onClick={()=>setBanners(banners.filter(x=>x!==id))}><Trash2 size={16}/></button>
+     </figcaption>
+    </figure>)}
+    {banners.length<MAX_BANNERS&&<button type="button" className="brand-add" disabled={busy} onClick={()=>bannerInput.current.click()}><ImagePlus size={26}/><span>Add banner photo</span></button>}
+   </div>
+   <input hidden ref={bannerInput} type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Add banner photos" onChange={addBanners}/>
+  </section>
+  <section>
+   <h3>Gift partners and sponsor logos</h3>
+   <p className="small muted">These logos scroll in the Gift partners strip and also appear on every race pass and album viewer, so they always match. Use a transparent PNG if you can. {partners.length?'Your logos replace the original ones.':'Until you add one, the club’s original logos are shown.'}</p>
+   <div className="logo-list">
+    {partners.map((p,i)=><div key={p.id} className="logo-row">
+     <span className="logo-thumb"><img src={'/api/art/'+p.id} alt=""/></span>
+     <input aria-label={'Name of logo '+(i+1)} value={p.name} maxLength={60} onChange={e=>setPartners(partners.map(x=>x.id===p.id?{...x,name:e.target.value}:x))}/>
+     <button type="button" className="iconbtn" aria-label="Move earlier" disabled={i===0||busy} onClick={()=>setPartners(move(partners,i,-1))}><ArrowLeft size={16}/></button>
+     <button type="button" className="iconbtn" aria-label="Move later" disabled={i===partners.length-1||busy} onClick={()=>setPartners(move(partners,i,1))}><ArrowRight size={16}/></button>
+     <button type="button" className="iconbtn" aria-label={'Remove '+p.name} disabled={busy} onClick={()=>setPartners(partners.filter(x=>x.id!==p.id))}><Trash2 size={16}/></button>
+    </div>)}
+   </div>
+   {partners.length<MAX_PARTNERS&&<div className="logo-add">
+    <label>Sponsor name<input value={name} maxLength={60} placeholder="e.g. Mayo Takeaway" onChange={e=>setName(e.target.value)}/></label>
+    <button type="button" className="button outline" disabled={busy} onClick={()=>logoInput.current.click()}><Plus size={18}/>Choose logo</button>
+    <input hidden ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose logo" onChange={addLogo}/>
+   </div>}
+  </section>
+  {error&&<p role="alert" className="error">{error}</p>}
+  {msg&&<p role="status" className="notice">{msg}</p>}
+  <button type="button" className="button full primary" disabled={busy||!dirty} onClick={save}><Check size={19}/>{busy?'Working…':dirty?'Save branding':'Saved'}</button>
+ </div>
+}
