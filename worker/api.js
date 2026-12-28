@@ -6,7 +6,7 @@ import {albumAPI} from './albums.js';
 import { defaults, isOpen, races, categories, themes, presetCovers } from '../src/event.js';
 import { hash, hex } from './payment.js';
 
-import {checkoutMode, getProfile, publicConfig, setProfile} from './personal.js';
+import {checkoutMode, getProfile, publicConfig, setProfile, profileProblem} from './personal.js';
 
 const reply=(object,status=200)=>Response.json(object,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 const fail=(message,status=400)=>reply({error:message},status);
@@ -137,7 +137,7 @@ export async function api(request,ownerEnv,ctx){
       return reviewAction(ownerEnv,user,action,body,ctx);
     }
     if(path==='/api/organizer/qr'){
-      if(!await setProfile(db,body))return fail('Verify the QR, account name and confirmation. Refresh if settings have changed.');
+      if(!await setProfile(db,body))return fail(profileProblem(body));
       const event=await settings(db);
       return configReply(env,event);
     }

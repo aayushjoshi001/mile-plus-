@@ -43,3 +43,14 @@ for(const [distance,fee,sandbox=false] of [[5,800],[10,1500],[21,2500],[5,800,tr
   assert.equal((await post('notifications',{tokens:[token]}))[0].review,'approved');
  });
 }
+
+test('A refused receiving QR says which check failed',async()=>{
+ const {setProfile,profileProblem}=await import('../worker/personal.js');
+ const good={action:'configure',confirm:true,payee:'Sample Club',payload:'NOT-A-PAYABLE-QR'};
+ for(const [change,reason] of [[{payload:'https://pay.example.test/club'},/website link \(pay\.example\.test\)/],[{payload:'short'},/too little/],
+  [{payload:'x'.repeat(1801)},/too much/],[{payload:'payment\u0001code-here'},/does not look like/],[{payee:' A '},/account name/],[{confirm:false},/Tick the box/],[{action:'resume',key:'old'},/Refresh/]]){
+  const body={...good,...change},db={prepare:()=>({bind:()=>({run:async()=>({meta:{changes:0}})})})};
+  assert.equal(await setProfile(db,body),false);
+  assert.match(profileProblem(body),reason);
+ }
+});
