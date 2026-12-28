@@ -1,5 +1,6 @@
 import {useRef,useState} from 'react';
-import {Check,ImagePlus,Plus,Trash2,ArrowLeft,ArrowRight} from 'lucide-react';
+import {Check,ImagePlus,Plus,Trash2,ArrowLeft,ArrowRight,Lock} from 'lucide-react';
+import {defaultPrizes,themes} from './event.js';
 import {runnerHeaders} from './RunnerAuth.jsx';
 
 export const MAX_BANNERS=6,MAX_PARTNERS=12;
@@ -33,12 +34,15 @@ function move(list,i,by){
  [next[i],next[j]]=[next[j],next[i]];return next;
 }
 
-export function Branding({event,request,update}){
+export function Branding({event,request,update,role}){
  const saved=event.brand||{};
  const [banners,setBanners]=useState(saved.banners||[]),[partners,setPartners]=useState(saved.partners||[]);
+ const [prizes,setPrizes]=useState(saved.prizes||defaultPrizes),[showPrizes,setShowPrizes]=useState(saved.showPrizes!==false);
+ const theme=themes.some(t=>t.id===event.theme)?event.theme:'normal',superAdmin=role==='super_admin';
  const [name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[msg,setMsg]=useState('');
  const bannerInput=useRef(null),logoInput=useRef(null);
- const dirty=JSON.stringify([banners,partners])!==JSON.stringify([saved.banners||[],saved.partners||[]]);
+ const dirty=JSON.stringify([banners,partners,prizes,showPrizes])!==JSON.stringify([saved.banners||[],saved.partners||[],saved.prizes||defaultPrizes,saved.showPrizes!==false]);
+ const chooseTheme=value=>run(async()=>{update(await request('organizer/theme',{theme:value}));setMsg((themes.find(t=>t.id===value)?.name||'The')+' theme is live for every visitor.')});
  async function run(fn){
   if(busy)return;setBusy(true);setError('');setMsg('');
   try{await fn()}catch(ex){setError(ex.message)}finally{setBusy(false)}
@@ -62,11 +66,20 @@ export function Branding({event,request,update}){
  };
  function save(){
   run(async()=>{
-   const data=await request('organizer/brand',{banners,partners});
+   const data=await request('organizer/brand',{banners,partners,prizes,showPrizes});
    update(data);setMsg('Saved. Runners now see these images and logos everywhere.');
   });
  }
  return <div className="branding">
+  <section>
+   <h3>Site theme</h3>
+   <p className="small muted">{superAdmin?'Pick one of 12 looks for the whole website. The change is live for every visitor straight away.':'Only the Super Admin can change the site theme.'}</p>
+   <div className="theme-choice" role="radiogroup" aria-label="Site theme">
+    {themes.map(t=><button type="button" key={t.id} role="radio" aria-checked={theme===t.id} className={'theme-card '+t.id} disabled={busy||!superAdmin||theme===t.id} onClick={()=>chooseTheme(t.id)}>
+     <span className="theme-swatch" aria-hidden="true">{t.colors.map((c,i)=><i key={i} style={{background:c}}/>)}</span><b>{t.name}{theme===t.id&&<em>Live now</em>}</b><small>{t.note}</small>{!superAdmin&&<Lock size={15} className="theme-lock"/>}
+    </button>)}
+   </div>
+  </section>
   <section>
    <h3>Top banner images</h3>
    <p className="small muted">These photos sit behind “{event.title} {event.subtitle}” at the top of the home page and rotate every few seconds. Wide, bright photos work best. {banners.length?'':'Until you add one, the club’s original photos are shown.'}</p>
@@ -101,6 +114,18 @@ export function Branding({event,request,update}){
     <button type="button" className="button outline" disabled={busy} onClick={()=>logoInput.current.click()}><Plus size={18}/>Choose logo</button>
     <input hidden ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose logo" onChange={addLogo}/>
    </div>}
+  </section>
+  <section>
+   <h3>Podium prizes</h3>
+   <p className="small muted">Shown to runners in the Podium prizes section for 1st, 2nd and 3rd place. These are sample prizes until you replace them.</p>
+   <div className="prize-edit">
+    {['1st place','2nd place','3rd place'].map((label,i)=><div key={label} className={'prize-row p'+(i+1)}>
+     <b>{label}</b>
+     <label>Prize<input value={prizes[i].reward} maxLength={70} required onChange={e=>setPrizes(prizes.map((p,j)=>j===i?{...p,reward:e.target.value}:p))}/></label>
+     <label>Details <small>(optional)</small><input value={prizes[i].note} maxLength={140} onChange={e=>setPrizes(prizes.map((p,j)=>j===i?{...p,note:e.target.value}:p))}/></label>
+    </div>)}
+   </div>
+   <label className="toggle"><input type="checkbox" checked={showPrizes} onChange={e=>setShowPrizes(e.target.checked)}/>Show the Podium prizes section on the home page</label>
   </section>
   {error&&<p role="alert" className="error">{error}</p>}
   {msg&&<p role="status" className="notice">{msg}</p>}

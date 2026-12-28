@@ -9,6 +9,7 @@ import QRCode from 'qrcode';
 import {Albums,AlbumDetails,AlbumManager,volumeInfo,presentVolume} from './Albums.jsx';
 import {Partners,BannerImages,BannerControls,useSlideshow,setBrand} from './Movement.jsx';
 import {Branding} from './Branding.jsx';
+import {ConfettiBurst,Prizes} from './Celebrate.jsx';
 import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
@@ -16,7 +17,7 @@ import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, 
 import {defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
 
 const $=document.getElementById('app');
-const nav=[['overview','Overview'],['distances','Categories'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']];
+const nav=[['overview','Overview'],['distances','Categories'],['prizes','Prizes'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']];
 const money=fee=>'NPR '+Number(fee).toLocaleString('en-US');
 const prettyDate=(v,short=false)=>new Date(v+'T12:00:00').toLocaleDateString('en-GB',{weekday:short?'short':'long',day:'numeric',month:short?'short':'long',year:'numeric'});
 const time=t=>(+t.slice(0,2)%12||12)+t.slice(2)+(+t.slice(0,2)<12?' AM':' PM');
@@ -296,7 +297,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     <p className="muted small">Manual approval only. Set your QR in Payments and approve runners who have paid in Approvals.</p>
     <ErrorText text={error}/>{message&&<p className="notice" role="status">{message}</p>}
     <button disabled={busy} className="button full primary">{busy?<Spinner/>:<Check/>}Save event</button>
-  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:tab==='brand'?<Branding event={event} request={request} update={update}/>:tab==='approvals'?<>
+  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:tab==='brand'?<Branding event={event} request={request} update={update} role={config.member?.role}/>:tab==='approvals'?<>
     <div className="approvals-head"><div><h3>Pending approvals</h3><p className="muted small">Runners who say they have paid. Match each one to the incoming credit in Fonepay, then approve.</p></div><button aria-label="Refresh" title="Refresh" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button></div>
     <CategoryFilter event={event} entries={entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live')} value={tier} select={setTier}/>
     <div className="totals approvals-total"><span>{approvals.length} awaiting approval</span><span>{money(approvals.reduce((n,r)=>n+r.fee,0))} to verify</span></div>
@@ -337,19 +338,20 @@ function Faq({config}){
  ];
  return <section className="wrap info-grid faq" id="faq"><h2>FAQs</h2><div>{items.map(([q,a])=><details key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div></section>
 }
-function Header({entries,member,profile,loaded}){
+function Header({entries,member,profile,loaded,showPrizes}){
  const [menu,setMenu]=useState(false),[active,setActive]=useState('overview');
+ const links=nav.filter(([id])=>id!=='prizes'||showPrizes);
  useEffect(()=>{
    const track=()=>{
-    const anchored=[...nav].reverse().find(([id])=>(document.getElementById(id)?.getBoundingClientRect().top??999)<160);
+    const anchored=[...links].reverse().find(([id])=>(document.getElementById(id)?.getBoundingClientRect().top??999)<160);
     setActive(window.innerHeight+window.scrollY>=document.body.offsetHeight-10?'faq':anchored?.[0]||'overview');
    };
    const escape=ev=>{if(ev.key==='Escape')setMenu(false)};
    track();window.addEventListener('scroll',track,{passive:true});window.addEventListener('keydown',escape);
    return ()=>{window.removeEventListener('scroll',track);window.removeEventListener('keydown',escape)};
- },[]);
+ },[showPrizes]);
  return <header><div className="wrap navbar">
-  <Logo/><nav className={menu?'visible':''} aria-label="Main">{nav.map(([id,t])=><a href={'#'+id} key={id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{t}</a>)}</nav>
+  <Logo/><nav className={menu?'visible':''} aria-label="Main">{links.map(([id,t])=><a href={'#'+id} key={id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{t}</a>)}</nav>
   <div className="account-actions"><button className="my-entry" disabled={!loaded} onClick={()=>{setMenu(false);entries()}}><Ticket size={19}/>My entry</button>
   <AccountButton member={member} loaded={loaded} open={()=>{setMenu(false);profile()}}/>
   <button className="iconbtn menu" aria-label={menu?'Close menu':'Open menu'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div>
@@ -369,7 +371,7 @@ function Hero({event,open,showFilm,blocked}){
   resize();document.fonts.ready.then(resize);window.addEventListener('resize',resize);
   return ()=>window.removeEventListener('resize',resize);
  },[event.title,event.subtitle]);
- const year=/(\d+)\s*(st|nd|rd|th)\b/i.exec(event.title+' '+event.subtitle),party=/anniversary|birthday/i.test(event.title+' '+event.subtitle);
+ const year=/(\d+)\s*(st|nd|rd|th)\b/i.exec(event.title+' '+event.subtitle),party=event.theme==='celebration';
  return <section className={'hero'+(party?' celebrate':'')} aria-label="Run overview" {...slideshow.swipe}>
   <BannerImages items={items} state={slideshow}/>
   {party&&<><div className="confetti" aria-hidden="true"/>{year&&<div className="anniv-badge" aria-hidden="true"><b>{year[1]}<sup>{year[2].toLowerCase()}</sup></b><span>Anniversary</span></div>}</>}
@@ -442,6 +444,8 @@ function App(){
   return ()=>window.removeEventListener('hashchange',openLink);
  },[loaded,organizer]);
  setBrand(event.brand);
+ const celebrate=event.theme==='celebration';
+ useEffect(()=>{document.documentElement.dataset.theme=event.theme||'normal'},[event.theme]);
  const races=categories(event);
  const preferred=Math.max(0,races.findIndex(r=>r.id===String(member?.distance)));
  const myEntries=()=>setModal({id:'entries'});
@@ -455,7 +459,8 @@ function App(){
   setModal(null)
  };
  return <div id="overview">
-   <Header entries={myEntries} profile={profile} member={member} loaded={loaded}/>
+   {celebrate&&<ConfettiBurst/>}
+   <Header entries={myEntries} profile={profile} member={member} loaded={loaded} showPrizes={event.brand?.showPrizes!==false}/>
    {loaded&&config.signedIn!==undefined&&<Notifications request={request} member={member} keys={saved} entries={myEntries} paused={!!modal}/>}
    <main>
     <Hero blocked={!!modal} showFilm={()=>setModal({id:'film'})} event={event} open={open&&mode!=='offline'}/>
@@ -478,6 +483,7 @@ function App(){
       </div></article>)}
      </div>
     </section>
+    {event.brand?.showPrizes!==false&&<Prizes event={event}/>}
     <RaceDay event={event}/>
     <Albums albums={albums} photos={photos} open={openAlbum} failed={albumError} retry={loadAlbums} instagram={<InstagramLink/>}/>
     <Faq config={config}/>

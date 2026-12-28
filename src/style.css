@@ -1011,6 +1011,48 @@ input[hidden]{display:none}
  .bib-logos .marks .mark-clip{zoom:1.15}
 }
 
+
+
+/* Registration: show only the chosen category beside a short form */
+.register-layout{display:grid;gap:22px;align-items:start}
+.pick-card{cursor:default;border-radius:22px;box-shadow:0 0 0 1px #0f0f1110,0 26px 50px -26px #0f0f1166}
+.pick-card:hover{transform:none;box-shadow:0 0 0 1px #0f0f1110,0 26px 50px -26px #0f0f1166}
+.pick-card .scene{border-radius:0}
+.pick-card .card-body{background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--mist) 55%,#fff))}
+.pick-card .race-stats strong{font-size:clamp(1.2rem,6.4cqw,1.7rem)}
+.pick-card .category-info{margin-top:6px}
+.form-title{font-size:1.5rem;margin-bottom:2px}
+.register-layout form label:first-of-type{margin-top:10px}
+.register-layout form .primary{background:var(--forest,var(--accent));background-image:none;box-shadow:0 14px 28px -12px color-mix(in srgb,var(--forest,#c40f1c) 70%,transparent)}
+dialog:has(.register-layout):not(.wide) .modal-inner{max-width:1040px}
+@media(min-width:900px){.register-layout{grid-template-columns:minmax(0,.92fr) minmax(0,1fr);gap:40px}.register-layout .pick-card{position:sticky;top:0}}
+@media(max-width:899px){.register-layout .pick-card .scene{aspect-ratio:2.1}}
+.pick-card .race-stats{gap:14px}
+.pick-card .race-stats>div+div{padding-left:10%}
+.pick-card .race-stats span{white-space:nowrap}
+
+/* ===== Theme picker (Organizer → Branding) ===== */
+.theme-choice{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.theme-card{position:relative;text-align:left;padding:18px;border-radius:16px;border:2px solid #e1e1e3;background:#fff;display:grid;gap:6px;transition:border-color .15s,box-shadow .15s,transform .15s}
+.theme-card:hover:not(:disabled){transform:translateY(-2px);border-color:#a9a9ae}
+.theme-card[aria-checked=true]{border-color:var(--accent);box-shadow:0 0 0 3px #d4121f1f;opacity:1}
+.theme-card.celebration{background:linear-gradient(135deg,#fbf6e8,#f1e3bd)}
+.theme-card.celebration[aria-checked=true]{border-color:#c98a0c;box-shadow:0 0 0 3px #f2b13444}
+.theme-card:disabled{opacity:1;cursor:default}
+.theme-card:disabled:not([aria-checked=true]){opacity:.6}
+.theme-icon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:#0f0f11;color:#fff}
+.theme-card.celebration .theme-icon{background:linear-gradient(180deg,#dcbd6c,#bf9438);color:#1c1405}
+.theme-card b{font-size:1.1rem;display:flex;align-items:center;gap:8px}
+.theme-card em{font-style:normal;font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:20px;background:#e8f6ec;color:#1d6b35}
+.theme-card small{color:var(--muted);font-weight:500;font-size:.88rem}
+.theme-lock{position:absolute;top:14px;right:14px;color:#888}
+.prize-edit{display:grid;gap:12px;margin-bottom:12px}
+.prize-row{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end;padding:12px 14px;border:1px solid #e1e1e3;border-radius:14px;background:#fff;border-left:5px solid #f2b134}
+.prize-row.p2{border-left-color:#aab2bf}.prize-row.p3{border-left-color:#cd8236}
+.prize-row>b{align-self:center}
+.prize-row label{margin:0}
+@media(max-width:700px){.theme-choice{grid-template-columns:1fr}.prize-row{grid-template-columns:1fr}}
+
 /* Celebration treatment for anniversary / birthday events */
 .hero.celebrate h1 span+span{background:linear-gradient(180deg,#ffe58a,#f2b134 55%,#d98a0a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 18px #f2b13466)}
 .hero.celebrate .status i{background:#f2b134;box-shadow:0 0 0 4px #f2b13433}
@@ -1035,21 +1077,309 @@ input[hidden]{display:none}
 @keyframes badge-pop{from{opacity:0;transform:rotate(-30deg) scale(.4)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
 @media(max-width:680px){.anniv-badge{top:auto;bottom:122px;right:14px;width:92px}}
 @media(prefers-reduced-motion:reduce){.hero .confetti,.anniv-badge{animation:none}}
+/* ===== Podium prizes ===== */
+.prizes{background:#f3f2f0;padding-block:clamp(48px,5vw,84px) clamp(54px,5.5vw,92px);position:relative;overflow:hidden}
+.prizes-intro{max-width:60ch;color:var(--muted);margin:-8px 0 clamp(26px,3vw,44px)}
+.podium{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,28px);align-items:end}
+.podium .p2{grid-column:1;grid-row:1}.podium .p1{grid-column:2;grid-row:1}.podium .p3{grid-column:3;grid-row:1}
+.step{display:flex;flex-direction:column;min-width:0}
+.step-card{position:relative;background:#fff;border-radius:22px;padding:clamp(40px,4vw,52px) clamp(16px,1.8vw,26px) clamp(18px,2vw,26px);text-align:center;box-shadow:0 0 0 1px #0f0f1112,0 24px 44px -26px #0f0f1166;margin-top:34px}
+.step-badge{position:absolute;top:-30px;left:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 0 0 5px #fff,0 14px 24px -10px #0008}
+.p1 .step-badge{width:78px;height:78px;top:-38px}
+.gold .step-badge{background:radial-gradient(circle at 30% 25%,#fff0a8,#f2b134 55%,#b87a05);color:#4a2c00}
+.silver .step-badge{background:radial-gradient(circle at 30% 25%,#fff,#cfd4dc 55%,#7d8696);color:#2f3744}
+.bronze .step-badge{background:radial-gradient(circle at 30% 25%,#ffd9b3,#cd8236 55%,#7a3f0e);color:#3a1c04}
+.step-place{display:block;font-size:.95rem;letter-spacing:.02em;color:var(--muted);margin-bottom:6px}
+.step-reward{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(1.3rem,2.2vw,2rem);line-height:1.12;letter-spacing:.01em}
+.p1 .step-reward{font-size:clamp(1.5rem,2.7vw,2.4rem)}
+.step-card p{color:var(--muted);font-size:.95rem;margin-top:10px}
+.step-block{margin-top:10px;border-radius:16px 16px 0 0;display:grid;place-items:center;font-family:Anton,Impact,sans-serif;color:#ffffffcc;font-size:clamp(3rem,6vw,5.4rem);line-height:1}
+.p1 .step-block{height:clamp(100px,11vw,150px)}.p2 .step-block{height:clamp(72px,8vw,108px)}.p3 .step-block{height:clamp(52px,5.6vw,78px)}
+.gold .step-block{background:linear-gradient(180deg,#f6c548,#c98a0c)}
+.silver .step-block{background:linear-gradient(180deg,#d4d9e0,#8791a2)}
+.bronze .step-block{background:linear-gradient(180deg,#d89047,#8b4a14)}
+@media(max-width:760px){
+ .podium{grid-template-columns:1fr;gap:34px}
+ .podium .p1,.podium .p2,.podium .p3{grid-column:1}
+ .podium .p1{grid-row:1}.podium .p2{grid-row:2}.podium .p3{grid-row:3}
+ .step-block{display:none}
+ .step-card{margin-top:30px}
+}
 
-/* Registration: show only the chosen category beside a short form */
-.register-layout{display:grid;gap:22px;align-items:start}
-.pick-card{cursor:default;border-radius:22px;box-shadow:0 0 0 1px #0f0f1110,0 26px 50px -26px #0f0f1166}
-.pick-card:hover{transform:none;box-shadow:0 0 0 1px #0f0f1110,0 26px 50px -26px #0f0f1166}
-.pick-card .scene{border-radius:0}
-.pick-card .card-body{background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--mist) 55%,#fff))}
-.pick-card .race-stats strong{font-size:clamp(1.2rem,6.4cqw,1.7rem)}
-.pick-card .category-info{margin-top:6px}
-.form-title{font-size:1.5rem;margin-bottom:2px}
-.register-layout form label:first-of-type{margin-top:10px}
-.register-layout form .primary{background:var(--forest,var(--accent));background-image:none;box-shadow:0 14px 28px -12px color-mix(in srgb,var(--forest,#c40f1c) 70%,transparent)}
-dialog:has(.register-layout):not(.wide) .modal-inner{max-width:1040px}
-@media(min-width:900px){.register-layout{grid-template-columns:minmax(0,.92fr) minmax(0,1fr);gap:40px}.register-layout .pick-card{position:sticky;top:0}}
-@media(max-width:899px){.register-layout .pick-card .scene{aspect-ratio:2.1}}
-.pick-card .race-stats{gap:14px}
-.pick-card .race-stats>div+div{padding-left:10%}
-.pick-card .race-stats span{white-space:nowrap}
+/* ===== Celebration theme: the whole site ===== */
+html[data-theme=celebration]{--accent:#c8101e}
+html[data-theme=celebration] body{background-color:#fffaf0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg opacity='.5'%3E%3Crect x='30' y='44' width='12' height='5' rx='2' fill='%23f2b134' transform='rotate(24 36 46)'/%3E%3Ccircle cx='140' cy='90' r='3.5' fill='%23ff5a62'/%3E%3Crect x='250' y='40' width='11' height='5' rx='2' fill='%236fd3c0' transform='rotate(-30 255 42)'/%3E%3Ccircle cx='320' cy='150' r='3' fill='%23f2b134'/%3E%3Crect x='70' y='200' width='12' height='5' rx='2' fill='%238d7bff' transform='rotate(50 76 202)'/%3E%3Ccircle cx='200' cy='250' r='3.5' fill='%23f2b134'/%3E%3Crect x='290' y='300' width='12' height='5' rx='2' fill='%23ff5a62' transform='rotate(-15 296 302)'/%3E%3Ccircle cx='40' cy='320' r='3' fill='%236fd3c0'/%3E%3C/g%3E%3C/svg%3E")}
+html[data-theme=celebration] header{border-bottom:2px solid #f2b134}
+html[data-theme=celebration] header:after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;z-index:2;
+ background:
+  linear-gradient(#f2b134,#f2b134) 0 0/100% 2px no-repeat,
+  conic-gradient(from 130deg at 18px 0,#f2b134 0 100deg,transparent 0) 0 0/144px 16px repeat-x,
+  conic-gradient(from 130deg at 54px 0,#ff4f58 0 100deg,transparent 0) 0 0/144px 16px repeat-x,
+  conic-gradient(from 130deg at 90px 0,#4fc3ad 0 100deg,transparent 0) 0 0/144px 16px repeat-x,
+  conic-gradient(from 130deg at 126px 0,#8d7bff 0 100deg,transparent 0) 0 0/144px 16px repeat-x;
+ filter:drop-shadow(0 3px 3px #0003)}
+html[data-theme=celebration] nav a[aria-current]:after{background:#f2b134;box-shadow:0 0 14px #f2b134}
+html[data-theme=celebration] .my-entry{border-color:#f2b134aa}
+html[data-theme=celebration] .partners{background:linear-gradient(180deg,#fff,#fff6dc);border-bottom:1px solid #f2d994}
+html[data-theme=celebration] .partner-row h2{color:#a86a00}
+html[data-theme=celebration] .section-heading h2:after,html[data-theme=celebration] .club h2:after,html[data-theme=celebration] .distances h2:after,html[data-theme=celebration] .branding h2:after{background:linear-gradient(90deg,#f2b134,#ff4f58,#8d7bff);width:84px}
+html[data-theme=celebration] .race-card{box-shadow:0 0 0 2px #f2b13466,0 24px 46px -24px #b87a0577}
+html[data-theme=celebration] .race-card:hover{box-shadow:0 0 0 2px #f2b134,0 34px 60px -24px #b87a05aa}
+html[data-theme=celebration] .race-day{background:linear-gradient(180deg,#fff3d2,#ffe8b0)}
+html[data-theme=celebration] .race-day p svg,html[data-theme=celebration] .text-link:hover{color:#b87a05}
+html[data-theme=celebration] .prizes{background:radial-gradient(120% 80% at 50% 0,#fff6d6,#ffe39a 70%,#ffd36a)}
+html[data-theme=celebration] .prizes:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+ background:conic-gradient(from 0deg at 50% -10%,#fff8 0 4deg,transparent 4deg 12deg,#fff8 12deg 16deg,transparent 16deg 24deg,#fff8 24deg 28deg,transparent 28deg 36deg,#fff8 36deg 40deg,transparent 40deg 360deg)}
+html[data-theme=celebration] .prizes .wrap{position:relative}
+html[data-theme=celebration] .step-card{box-shadow:0 0 0 2px #f2b13488,0 26px 50px -24px #8a5a00aa}
+html[data-theme=celebration] .primary,html[data-theme=celebration] .pass-head{background:linear-gradient(135deg,#ffd45e,#e79a10);color:#2a1700}
+html[data-theme=celebration] .primary:hover:not(:disabled){background:linear-gradient(135deg,#ffe07f,#f2a91c)}
+html[data-theme=celebration] .register-layout form .primary{background:var(--forest,var(--accent));background-image:none;color:#fff}
+html[data-theme=celebration] .tabs [aria-pressed=true]{color:#a86a00}
+html[data-theme=celebration] .tab-count{background:#e79a10;color:#2a1700}
+html[data-theme=celebration] footer{border-top:4px solid #f2b134}
+html[data-theme=celebration] footer:before{content:"";display:block;height:14px;background:repeating-linear-gradient(90deg,#f2b134 0 16px,#ff4f58 16px 32px,#4fc3ad 32px 48px,#8d7bff 48px 64px)}
+html[data-theme=celebration] dialog:not(.film):not(.album){border-top:6px solid #f2b134}
+html[data-theme=celebration] .faq{border-top-color:#f2d994}
+html[data-theme=celebration] details{border-top-color:#f2d99488}
+html[data-theme=celebration] summary:hover{color:#b87a05}
+
+/* confetti shower */
+.confetti-burst{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.confetti-burst i{position:absolute;top:-24px;opacity:0;animation:confetti-fall var(--t,4s) var(--d,0s) cubic-bezier(.3,.2,.6,1) forwards}
+@keyframes confetti-fall{0%{opacity:1;transform:translate(0,0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),105vh) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.confetti-burst{display:none}}
+
+/* ===== Extra site themes (Super Admin picks one in Branding) ===== */
+/* Each theme sets an accent, page tint, heading shape and button style on top of the base design. */
+
+html[data-theme=t-marigold]{--accent:#f08a00}
+html[data-theme=t-marigold] body{background:#fffaf0}
+html[data-theme=t-marigold] header{border-bottom:3px solid #f08a00}
+html[data-theme=t-marigold] nav a[aria-current]:after{background:#f08a00;box-shadow:none}
+html[data-theme=t-marigold] .my-entry{border-color:#f08a0099}
+html[data-theme=t-marigold] .partners{background:#fff;border-bottom:1px solid #fff1d6}
+html[data-theme=t-marigold] .partner-row h2{color:#b86500}
+html[data-theme=t-marigold] .section-heading h2:after,html[data-theme=t-marigold] .club h2:after,html[data-theme=t-marigold] .distances h2:after{background:#f08a00;width:56px;height:4px;border-radius:18px}
+html[data-theme=t-marigold] .race-card{border-radius:18px;box-shadow:0 0 0 1px #f08a0033,0 22px 44px -28px #000a}
+html[data-theme=t-marigold] .race-card:hover{box-shadow:0 0 0 2px #f08a00,0 30px 54px -26px #000a}
+html[data-theme=t-marigold] .race-day,html[data-theme=t-marigold] .prizes{background:#fff1d6}
+html[data-theme=t-marigold] .race-day p svg,html[data-theme=t-marigold] .text-link:hover,html[data-theme=t-marigold] summary:hover{color:#b86500}
+html[data-theme=t-marigold] .step-card{border-radius:18px;box-shadow:0 0 0 1px #f08a0033,0 24px 44px -26px #000a}
+html[data-theme=t-marigold] .primary,html[data-theme=t-marigold] .pass-head,html[data-theme=t-marigold] .hero .button.signup{background:#f08a00;background-image:none;color:#fff;border-radius:18px}
+html[data-theme=t-marigold] .primary:hover:not(:disabled){background:#b86500}
+html[data-theme=t-marigold] .register-layout form .primary{background:var(--forest,#f08a00)}
+html[data-theme=t-marigold] .tabs [aria-pressed=true]{color:#b86500}
+html[data-theme=t-marigold] .tab-count{background:#f08a00;color:#fff}
+html[data-theme=t-marigold] footer{border-top:4px solid #f08a00}
+html[data-theme=t-marigold] dialog:not(.film):not(.album){border-top:5px solid #f08a00;border-radius:18px}
+html[data-theme=t-marigold] .faq,html[data-theme=t-marigold] details{border-top-color:#fff1d6}
+
+html[data-theme=t-forest]{--accent:#1f6f50}
+html[data-theme=t-forest] body{background:#f6f8f4}
+html[data-theme=t-forest] header{border-bottom:3px solid #1f6f50}
+html[data-theme=t-forest] nav a[aria-current]:after{background:#1f6f50;box-shadow:none}
+html[data-theme=t-forest] .my-entry{border-color:#1f6f5099}
+html[data-theme=t-forest] .partners{background:#fff;border-bottom:1px solid #e5efe6}
+html[data-theme=t-forest] .partner-row h2{color:#12422f}
+html[data-theme=t-forest] .section-heading h2:after,html[data-theme=t-forest] .club h2:after,html[data-theme=t-forest] .distances h2:after{background:#1f6f50;width:56px;height:4px;border-radius:10px}
+html[data-theme=t-forest] .race-card{border-radius:10px;box-shadow:0 0 0 1px #1f6f5033,0 22px 44px -28px #000a}
+html[data-theme=t-forest] .race-card:hover{box-shadow:0 0 0 2px #1f6f50,0 30px 54px -26px #000a}
+html[data-theme=t-forest] .race-day,html[data-theme=t-forest] .prizes{background:#e5efe6}
+html[data-theme=t-forest] .race-day p svg,html[data-theme=t-forest] .text-link:hover,html[data-theme=t-forest] summary:hover{color:#12422f}
+html[data-theme=t-forest] .step-card{border-radius:10px;box-shadow:0 0 0 1px #1f6f5033,0 24px 44px -26px #000a}
+html[data-theme=t-forest] .primary,html[data-theme=t-forest] .pass-head,html[data-theme=t-forest] .hero .button.signup{background:#1f6f50;background-image:none;color:#fff;border-radius:10px}
+html[data-theme=t-forest] .primary:hover:not(:disabled){background:#12422f}
+html[data-theme=t-forest] .register-layout form .primary{background:var(--forest,#1f6f50)}
+html[data-theme=t-forest] .tabs [aria-pressed=true]{color:#12422f}
+html[data-theme=t-forest] .tab-count{background:#1f6f50;color:#fff}
+html[data-theme=t-forest] footer{border-top:4px solid #1f6f50}
+html[data-theme=t-forest] dialog:not(.film):not(.album){border-top:5px solid #1f6f50;border-radius:10px}
+html[data-theme=t-forest] .faq,html[data-theme=t-forest] details{border-top-color:#e5efe6}
+
+html[data-theme=t-ocean]{--accent:#0a5bd3}
+html[data-theme=t-ocean] body{background:#f4f8fc}
+html[data-theme=t-ocean] header{border-bottom:3px solid #0a5bd3}
+html[data-theme=t-ocean] nav a[aria-current]:after{background:#0a5bd3;box-shadow:none}
+html[data-theme=t-ocean] .my-entry{border-color:#0a5bd399}
+html[data-theme=t-ocean] .partners{background:#fff;border-bottom:1px solid #e1ecf8}
+html[data-theme=t-ocean] .partner-row h2{color:#073c8c}
+html[data-theme=t-ocean] .section-heading h2:after,html[data-theme=t-ocean] .club h2:after,html[data-theme=t-ocean] .distances h2:after{background:#0a5bd3;width:56px;height:4px;border-radius:4px}
+html[data-theme=t-ocean] .race-card{border-radius:4px;box-shadow:0 0 0 1px #0a5bd333,0 22px 44px -28px #000a}
+html[data-theme=t-ocean] .race-card:hover{box-shadow:0 0 0 2px #0a5bd3,0 30px 54px -26px #000a}
+html[data-theme=t-ocean] .race-day,html[data-theme=t-ocean] .prizes{background:#e1ecf8}
+html[data-theme=t-ocean] .race-day p svg,html[data-theme=t-ocean] .text-link:hover,html[data-theme=t-ocean] summary:hover{color:#073c8c}
+html[data-theme=t-ocean] .step-card{border-radius:4px;box-shadow:0 0 0 1px #0a5bd333,0 24px 44px -26px #000a}
+html[data-theme=t-ocean] .primary,html[data-theme=t-ocean] .pass-head,html[data-theme=t-ocean] .hero .button.signup{background:#0a5bd3;background-image:none;color:#fff;border-radius:4px}
+html[data-theme=t-ocean] .primary:hover:not(:disabled){background:#073c8c}
+html[data-theme=t-ocean] .register-layout form .primary{background:var(--forest,#0a5bd3)}
+html[data-theme=t-ocean] .tabs [aria-pressed=true]{color:#073c8c}
+html[data-theme=t-ocean] .tab-count{background:#0a5bd3;color:#fff}
+html[data-theme=t-ocean] footer{border-top:4px solid #0a5bd3}
+html[data-theme=t-ocean] dialog:not(.film):not(.album){border-top:5px solid #0a5bd3;border-radius:4px}
+html[data-theme=t-ocean] .faq,html[data-theme=t-ocean] details{border-top-color:#e1ecf8}
+
+html[data-theme=t-royal]{--accent:#5b3cc4}
+html[data-theme=t-royal] body{background:#faf8ff}
+html[data-theme=t-royal] header{border-bottom:3px solid #5b3cc4}
+html[data-theme=t-royal] nav a[aria-current]:after{background:#5b3cc4;box-shadow:none}
+html[data-theme=t-royal] .my-entry{border-color:#5b3cc499}
+html[data-theme=t-royal] .partners{background:#fff;border-bottom:1px solid #ebe5fa}
+html[data-theme=t-royal] .partner-row h2{color:#3a2488}
+html[data-theme=t-royal] .section-heading h2:after,html[data-theme=t-royal] .club h2:after,html[data-theme=t-royal] .distances h2:after{background:#5b3cc4;width:56px;height:4px;border-radius:16px}
+html[data-theme=t-royal] .race-card{border-radius:16px;box-shadow:0 0 0 1px #5b3cc433,0 22px 44px -28px #000a}
+html[data-theme=t-royal] .race-card:hover{box-shadow:0 0 0 2px #5b3cc4,0 30px 54px -26px #000a}
+html[data-theme=t-royal] .race-day,html[data-theme=t-royal] .prizes{background:#ebe5fa}
+html[data-theme=t-royal] .race-day p svg,html[data-theme=t-royal] .text-link:hover,html[data-theme=t-royal] summary:hover{color:#3a2488}
+html[data-theme=t-royal] .step-card{border-radius:16px;box-shadow:0 0 0 1px #5b3cc433,0 24px 44px -26px #000a}
+html[data-theme=t-royal] .primary,html[data-theme=t-royal] .pass-head,html[data-theme=t-royal] .hero .button.signup{background:#5b3cc4;background-image:none;color:#fff;border-radius:16px}
+html[data-theme=t-royal] .primary:hover:not(:disabled){background:#3a2488}
+html[data-theme=t-royal] .register-layout form .primary{background:var(--forest,#5b3cc4)}
+html[data-theme=t-royal] .tabs [aria-pressed=true]{color:#3a2488}
+html[data-theme=t-royal] .tab-count{background:#5b3cc4;color:#fff}
+html[data-theme=t-royal] footer{border-top:4px solid #5b3cc4}
+html[data-theme=t-royal] dialog:not(.film):not(.album){border-top:5px solid #5b3cc4;border-radius:16px}
+html[data-theme=t-royal] .faq,html[data-theme=t-royal] details{border-top-color:#ebe5fa}
+
+html[data-theme=t-mono]{--accent:#111111}
+html[data-theme=t-mono] body{background:#ffffff}
+html[data-theme=t-mono] header{border-bottom:3px solid #111111}
+html[data-theme=t-mono] nav a[aria-current]:after{background:#111111;box-shadow:none}
+html[data-theme=t-mono] .my-entry{border-color:#11111199}
+html[data-theme=t-mono] .partners{background:#fff;border-bottom:1px solid #eeeeee}
+html[data-theme=t-mono] .partner-row h2{color:#000000}
+html[data-theme=t-mono] .section-heading h2:after,html[data-theme=t-mono] .club h2:after,html[data-theme=t-mono] .distances h2:after{background:#111111;width:56px;height:4px;border-radius:0}
+html[data-theme=t-mono] .race-card{border-radius:0px;box-shadow:0 0 0 1px #11111133,0 22px 44px -28px #000a}
+html[data-theme=t-mono] .race-card:hover{box-shadow:0 0 0 2px #111111,0 30px 54px -26px #000a}
+html[data-theme=t-mono] .race-day,html[data-theme=t-mono] .prizes{background:#eeeeee}
+html[data-theme=t-mono] .race-day p svg,html[data-theme=t-mono] .text-link:hover,html[data-theme=t-mono] summary:hover{color:#000000}
+html[data-theme=t-mono] .step-card{border-radius:0px;box-shadow:0 0 0 1px #11111133,0 24px 44px -26px #000a}
+html[data-theme=t-mono] .primary,html[data-theme=t-mono] .pass-head,html[data-theme=t-mono] .hero .button.signup{background:#111111;background-image:none;color:#fff;border-radius:0px}
+html[data-theme=t-mono] .primary:hover:not(:disabled){background:#000000}
+html[data-theme=t-mono] .register-layout form .primary{background:var(--forest,#111111)}
+html[data-theme=t-mono] .tabs [aria-pressed=true]{color:#000000}
+html[data-theme=t-mono] .tab-count{background:#111111;color:#fff}
+html[data-theme=t-mono] footer{border-top:4px solid #111111}
+html[data-theme=t-mono] dialog:not(.film):not(.album){border-top:5px solid #111111;border-radius:0}
+html[data-theme=t-mono] .faq,html[data-theme=t-mono] details{border-top-color:#eeeeee}
+
+html[data-theme=t-rose]{--accent:#d6336c}
+html[data-theme=t-rose] body{background:#fff7f9}
+html[data-theme=t-rose] header{border-bottom:3px solid #d6336c}
+html[data-theme=t-rose] nav a[aria-current]:after{background:#d6336c;box-shadow:none}
+html[data-theme=t-rose] .my-entry{border-color:#d6336c99}
+html[data-theme=t-rose] .partners{background:#fff;border-bottom:1px solid #ffe6ed}
+html[data-theme=t-rose] .partner-row h2{color:#9c1f4b}
+html[data-theme=t-rose] .section-heading h2:after,html[data-theme=t-rose] .club h2:after,html[data-theme=t-rose] .distances h2:after{background:#d6336c;width:56px;height:4px;border-radius:20px}
+html[data-theme=t-rose] .race-card{border-radius:20px;box-shadow:0 0 0 1px #d6336c33,0 22px 44px -28px #000a}
+html[data-theme=t-rose] .race-card:hover{box-shadow:0 0 0 2px #d6336c,0 30px 54px -26px #000a}
+html[data-theme=t-rose] .race-day,html[data-theme=t-rose] .prizes{background:#ffe6ed}
+html[data-theme=t-rose] .race-day p svg,html[data-theme=t-rose] .text-link:hover,html[data-theme=t-rose] summary:hover{color:#9c1f4b}
+html[data-theme=t-rose] .step-card{border-radius:20px;box-shadow:0 0 0 1px #d6336c33,0 24px 44px -26px #000a}
+html[data-theme=t-rose] .primary,html[data-theme=t-rose] .pass-head,html[data-theme=t-rose] .hero .button.signup{background:#d6336c;background-image:none;color:#fff;border-radius:999px}
+html[data-theme=t-rose] .primary:hover:not(:disabled){background:#9c1f4b}
+html[data-theme=t-rose] .register-layout form .primary{background:var(--forest,#d6336c)}
+html[data-theme=t-rose] .tabs [aria-pressed=true]{color:#9c1f4b}
+html[data-theme=t-rose] .tab-count{background:#d6336c;color:#fff}
+html[data-theme=t-rose] footer{border-top:4px solid #d6336c}
+html[data-theme=t-rose] dialog:not(.film):not(.album){border-top:5px solid #d6336c;border-radius:20px}
+html[data-theme=t-rose] .faq,html[data-theme=t-rose] details{border-top-color:#ffe6ed}
+
+html[data-theme=t-volt]{--accent:#8bc400}
+html[data-theme=t-volt] body{background:#f7f8f2}
+html[data-theme=t-volt] header{border-bottom:3px solid #8bc400}
+html[data-theme=t-volt] nav a[aria-current]:after{background:#8bc400;box-shadow:none}
+html[data-theme=t-volt] .my-entry{border-color:#8bc40099}
+html[data-theme=t-volt] .partners{background:#fff;border-bottom:1px solid #e8efd2}
+html[data-theme=t-volt] .partner-row h2{color:#4f7000}
+html[data-theme=t-volt] .section-heading h2:after,html[data-theme=t-volt] .club h2:after,html[data-theme=t-volt] .distances h2:after{background:#8bc400;width:56px;height:4px;border-radius:6px}
+html[data-theme=t-volt] .race-card{border-radius:6px;box-shadow:0 0 0 1px #8bc40033,0 22px 44px -28px #000a}
+html[data-theme=t-volt] .race-card:hover{box-shadow:0 0 0 2px #8bc400,0 30px 54px -26px #000a}
+html[data-theme=t-volt] .race-day,html[data-theme=t-volt] .prizes{background:#e8efd2}
+html[data-theme=t-volt] .race-day p svg,html[data-theme=t-volt] .text-link:hover,html[data-theme=t-volt] summary:hover{color:#4f7000}
+html[data-theme=t-volt] .step-card{border-radius:6px;box-shadow:0 0 0 1px #8bc40033,0 24px 44px -26px #000a}
+html[data-theme=t-volt] .primary,html[data-theme=t-volt] .pass-head,html[data-theme=t-volt] .hero .button.signup{background:#8bc400;background-image:none;color:#fff;border-radius:6px}
+html[data-theme=t-volt] .primary:hover:not(:disabled){background:#4f7000}
+html[data-theme=t-volt] .register-layout form .primary{background:var(--forest,#8bc400)}
+html[data-theme=t-volt] .tabs [aria-pressed=true]{color:#4f7000}
+html[data-theme=t-volt] .tab-count{background:#8bc400;color:#fff}
+html[data-theme=t-volt] footer{border-top:4px solid #8bc400}
+html[data-theme=t-volt] dialog:not(.film):not(.album){border-top:5px solid #8bc400;border-radius:6px}
+html[data-theme=t-volt] .faq,html[data-theme=t-volt] details{border-top-color:#e8efd2}
+
+html[data-theme=t-earth]{--accent:#b5532a}
+html[data-theme=t-earth] body{background:#fbf6ee}
+html[data-theme=t-earth] header{border-bottom:3px solid #b5532a}
+html[data-theme=t-earth] nav a[aria-current]:after{background:#b5532a;box-shadow:none}
+html[data-theme=t-earth] .my-entry{border-color:#b5532a99}
+html[data-theme=t-earth] .partners{background:#fff;border-bottom:1px solid #f1e4d2}
+html[data-theme=t-earth] .partner-row h2{color:#7a3416}
+html[data-theme=t-earth] .section-heading h2:after,html[data-theme=t-earth] .club h2:after,html[data-theme=t-earth] .distances h2:after{background:#b5532a;width:56px;height:4px;border-radius:8px}
+html[data-theme=t-earth] .race-card{border-radius:8px;box-shadow:0 0 0 1px #b5532a33,0 22px 44px -28px #000a}
+html[data-theme=t-earth] .race-card:hover{box-shadow:0 0 0 2px #b5532a,0 30px 54px -26px #000a}
+html[data-theme=t-earth] .race-day,html[data-theme=t-earth] .prizes{background:#f1e4d2}
+html[data-theme=t-earth] .race-day p svg,html[data-theme=t-earth] .text-link:hover,html[data-theme=t-earth] summary:hover{color:#7a3416}
+html[data-theme=t-earth] .step-card{border-radius:8px;box-shadow:0 0 0 1px #b5532a33,0 24px 44px -26px #000a}
+html[data-theme=t-earth] .primary,html[data-theme=t-earth] .pass-head,html[data-theme=t-earth] .hero .button.signup{background:#b5532a;background-image:none;color:#fff;border-radius:8px}
+html[data-theme=t-earth] .primary:hover:not(:disabled){background:#7a3416}
+html[data-theme=t-earth] .register-layout form .primary{background:var(--forest,#b5532a)}
+html[data-theme=t-earth] .tabs [aria-pressed=true]{color:#7a3416}
+html[data-theme=t-earth] .tab-count{background:#b5532a;color:#fff}
+html[data-theme=t-earth] footer{border-top:4px solid #b5532a}
+html[data-theme=t-earth] dialog:not(.film):not(.album){border-top:5px solid #b5532a;border-radius:8px}
+html[data-theme=t-earth] .faq,html[data-theme=t-earth] details{border-top-color:#f1e4d2}
+
+html[data-theme=t-sky]{--accent:#2b8fdb}
+html[data-theme=t-sky] body{background:#f3faff}
+html[data-theme=t-sky] header{border-bottom:3px solid #2b8fdb}
+html[data-theme=t-sky] nav a[aria-current]:after{background:#2b8fdb;box-shadow:none}
+html[data-theme=t-sky] .my-entry{border-color:#2b8fdb99}
+html[data-theme=t-sky] .partners{background:#fff;border-bottom:1px solid #dcefff}
+html[data-theme=t-sky] .partner-row h2{color:#17609c}
+html[data-theme=t-sky] .section-heading h2:after,html[data-theme=t-sky] .club h2:after,html[data-theme=t-sky] .distances h2:after{background:#2b8fdb;width:56px;height:4px;border-radius:22px}
+html[data-theme=t-sky] .race-card{border-radius:22px;box-shadow:0 0 0 1px #2b8fdb33,0 22px 44px -28px #000a}
+html[data-theme=t-sky] .race-card:hover{box-shadow:0 0 0 2px #2b8fdb,0 30px 54px -26px #000a}
+html[data-theme=t-sky] .race-day,html[data-theme=t-sky] .prizes{background:#dcefff}
+html[data-theme=t-sky] .race-day p svg,html[data-theme=t-sky] .text-link:hover,html[data-theme=t-sky] summary:hover{color:#17609c}
+html[data-theme=t-sky] .step-card{border-radius:22px;box-shadow:0 0 0 1px #2b8fdb33,0 24px 44px -26px #000a}
+html[data-theme=t-sky] .primary,html[data-theme=t-sky] .pass-head,html[data-theme=t-sky] .hero .button.signup{background:#2b8fdb;background-image:none;color:#fff;border-radius:22px}
+html[data-theme=t-sky] .primary:hover:not(:disabled){background:#17609c}
+html[data-theme=t-sky] .register-layout form .primary{background:var(--forest,#2b8fdb)}
+html[data-theme=t-sky] .tabs [aria-pressed=true]{color:#17609c}
+html[data-theme=t-sky] .tab-count{background:#2b8fdb;color:#fff}
+html[data-theme=t-sky] footer{border-top:4px solid #2b8fdb}
+html[data-theme=t-sky] dialog:not(.film):not(.album){border-top:5px solid #2b8fdb;border-radius:22px}
+html[data-theme=t-sky] .faq,html[data-theme=t-sky] details{border-top-color:#dcefff}
+
+html[data-theme=t-sunset]{--accent:#e0345b}
+html[data-theme=t-sunset] body{background:#fff8f4}
+html[data-theme=t-sunset] header{border-bottom:3px solid #e0345b}
+html[data-theme=t-sunset] nav a[aria-current]:after{background:#e0345b;box-shadow:none}
+html[data-theme=t-sunset] .my-entry{border-color:#e0345b99}
+html[data-theme=t-sunset] .partners{background:#fff;border-bottom:1px solid #ffe5d9}
+html[data-theme=t-sunset] .partner-row h2{color:#a01d3c}
+html[data-theme=t-sunset] .section-heading h2:after,html[data-theme=t-sunset] .club h2:after,html[data-theme=t-sunset] .distances h2:after{background:#e0345b;width:56px;height:4px;border-radius:14px}
+html[data-theme=t-sunset] .race-card{border-radius:14px;box-shadow:0 0 0 1px #e0345b33,0 22px 44px -28px #000a}
+html[data-theme=t-sunset] .race-card:hover{box-shadow:0 0 0 2px #e0345b,0 30px 54px -26px #000a}
+html[data-theme=t-sunset] .race-day,html[data-theme=t-sunset] .prizes{background:#ffe5d9}
+html[data-theme=t-sunset] .race-day p svg,html[data-theme=t-sunset] .text-link:hover,html[data-theme=t-sunset] summary:hover{color:#a01d3c}
+html[data-theme=t-sunset] .step-card{border-radius:14px;box-shadow:0 0 0 1px #e0345b33,0 24px 44px -26px #000a}
+html[data-theme=t-sunset] .primary,html[data-theme=t-sunset] .pass-head,html[data-theme=t-sunset] .hero .button.signup{background:#e0345b;background-image:none;color:#fff;border-radius:14px}
+html[data-theme=t-sunset] .primary:hover:not(:disabled){background:#a01d3c}
+html[data-theme=t-sunset] .register-layout form .primary{background:var(--forest,#e0345b)}
+html[data-theme=t-sunset] .tabs [aria-pressed=true]{color:#a01d3c}
+html[data-theme=t-sunset] .tab-count{background:#e0345b;color:#fff}
+html[data-theme=t-sunset] footer{border-top:4px solid #e0345b}
+html[data-theme=t-sunset] dialog:not(.film):not(.album){border-top:5px solid #e0345b;border-radius:14px}
+html[data-theme=t-sunset] .faq,html[data-theme=t-sunset] details{border-top-color:#ffe5d9}
+
+html[data-theme=t-volt] header{background:#0b0b0b}html[data-theme=t-volt] .primary,html[data-theme=t-volt] .hero .button.signup{color:#0b0b0b}html[data-theme=t-volt] .tab-count{color:#0b0b0b}
+html[data-theme=t-mono] .race-card,html[data-theme=t-mono] .step-card{box-shadow:6px 6px 0 #111;border:2px solid #111}
+html[data-theme=t-sunset] .primary,html[data-theme=t-sunset] .pass-head,html[data-theme=t-sunset] .hero .button.signup{background:linear-gradient(135deg,#e0345b,#f2762e)}
+html[data-theme=t-sunset] .section-heading h2:after,html[data-theme=t-sunset] .club h2:after,html[data-theme=t-sunset] .distances h2:after{background:linear-gradient(90deg,#e0345b,#f2762e)}
+html[data-theme=t-forest] .podium .gold .step-block{background:linear-gradient(180deg,#2f8a66,#12422f)}
+
+/* theme picker grid for 12 options */
+.theme-choice{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.theme-swatch{display:flex;height:34px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #0002}
+.theme-swatch i{flex:1}.theme-swatch i:nth-child(2){flex:1.4}
