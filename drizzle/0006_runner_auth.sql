@@ -1,0 +1,1 @@
+CREATE TABLE runner_auth (id INTEGER PRIMARY KEY CHECK(id=1),url TEXT NOT NULL, public_key TEXT NOT NULL);

@@ -1,0 +1,477 @@
+import {Details,CategoryEditor,categoryData,CategoryFilter} from './Categories.jsx';
+import {MailSetup,Review,Notifications} from './Reviews.jsx';
+import {Animal,Beacon} from './Beacon.jsx';
+import {connect,runnerHeaders,logout} from './RunnerAuth.jsx';
+import {AccountButton,Profile} from './Profile.jsx';
+import {useEffect,useRef,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import QRCode from 'qrcode';
+import {Albums,AlbumDetails,AlbumManager,volumeInfo,presentVolume} from './Albums.jsx';
+import {Partners,BannerImages,BannerControls,useSlideshow} from './Movement.jsx';
+import {PersonalCheckout,Payments} from './Personal.jsx';
+import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
+  Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
+  ListFilter, Printer, Timer, ChevronRight, Play, Images} from 'lucide-react';
+import {defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
+
+const $=document.getElementById('app');
+const nav=[['overview','Overview'],['distances','Categories'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']];
+const money=fee=>'NPR '+Number(fee).toLocaleString('en-US');
+const prettyDate=(v,short=false)=>new Date(v+'T12:00:00').toLocaleDateString('en-GB',{weekday:short?'short':'long',day:'numeric',month:short?'short':'long',year:'numeric'});
+const time=t=>(+t.slice(0,2)%12||12)+t.slice(2)+(+t.slice(0,2)<12?' AM':' PM');
+const keyName='stride-entries-v1';
+const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),i=>i.toString(16).padStart(2,'0')).join('');
+function saved(){try{const arr=JSON.parse(localStorage.getItem(keyName)||'[]');return Array.isArray(arr)?arr.filter(t=>/^[a-f0-9]{64}$/.test(t)).slice(0,30):[]}catch{return []}}
+function storeEntry(token){try{localStorage.setItem(keyName,JSON.stringify([token,...saved().filter(t=>t!==token)].slice(0,30)))}catch{}}
+function forget(tokens){try{localStorage.setItem(keyName,JSON.stringify(saved().filter(t=>!tokens.includes(t))))}catch{}}
+async function request(path,body){
+  const auth=await runnerHeaders();
+  const response=await fetch('/api/'+path,body?{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify(body)}:{headers:auth,cache:'no-store'});
+  if(response.status===401&&auth['X-Runner-Token']){await logout();throw Error('Sign in again.')}
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data)throw Error(data?.error||'Connection interrupted. Please try again.');
+  return data;
+}
+function saveFile(data,type,name){
+  const url=URL.createObjectURL(new Blob([data],{type}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function calendar(event){
+ const date=event.date.replaceAll('-','');
+ const start=event.times.slice().sort()[0].replace(':','');
+ const escape=s=>s.replace(/([,;\\])/g,'\\$1');
+ const data=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mile Plus Run Club//Chitwan//EN','BEGIN:VEVENT','UID:mile-plus-'+date+'@mileplus.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART;TZID=Asia/Kathmandu:'+date+'T'+start+'00','DURATION:PT4H','SUMMARY:'+escape(event.title+' '+event.subtitle),'LOCATION:'+escape(event.venue),'DESCRIPTION:'+races.map((r,i)=>r.km+'K - '+time(event.times[i])).join(' / '),'END:VEVENT','END:VCALENDAR'].join('\r\n');
+ saveFile(data,'text/calendar','mile-plus-race-day.ics');
+}
+const instagram='https://www.instagram.com/mile_plusrc/';
+const filmURL='https://www.instagram.com/reel/DhPNT6yPS-N/';
+const photos=[
+ ['friends','Mile Plus runners together after the run'],
+ ['meetup','The club gathering under the palms in Chitwan'],
+ ['warmup','A group warm-up before the run'],
+ ['streets','Runners heading down a street in Chitwan'],
+ ['briefing','A club member giving the pre-run briefing'],
+ ['stretch','Partners stretching at the start'],
+ ['circle','The warm-up circle'],
+ ['high-five','A runner reaching out for a high five'],
+ ['start','Runners lining up before the start'],
+ ['city','Two runners sharing the road'],
+ ['chitwan-run','Two Mile Plus runners on the streets of Chitwan'],
+ ['arrival','Runners arriving at the meeting point'],
+ ['outside','The club gathered outside before the run'],
+ ['smiles','Club members smiling at the camera'],
+ ['huddle','Runners gathering for instructions'],
+ ['lineup','A runner getting ready to start'],
+ ['finishers','Five runners posing after the run'],
+ ['prize-one','A runner receiving a gift from the club'],
+ ['prize-two','A runner holding a gift beside the club banner'],
+ ['prize-three','A runner accepting a prize after the run']
+];
+const heroPhotos=[photos[10],photos[4],photos[7]];
+function Logo(){return <a href="#overview" className="logo" aria-label="Mile Plus Run Club home"><img src="/mile-plus.jpg" alt="Mile Plus" width="150" height="150"/></a>}
+function InstagramLink({href=instagram,children='@mile_plusrc'}){
+ return <a href={href} className="text-link ig" target="_blank" rel="noopener noreferrer">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.8" cy="6.3" r="1.15" fill="currentColor" stroke="none"/></svg>
+  {children}</a>
+}
+function Film({onClose}){
+ return <Modal title="Vol. 48 invitation" onClose={onClose} variant="film">
+  <video src="/vol48.mp4" aria-label="The Mile Plus club invites runners to Vol. 48 in Chitwan. Silent video with on-screen text." poster="/film.webp" controls autoPlay muted playsInline/>
+  <InstagramLink href={filmURL}>Original reel on Instagram</InstagramLink>
+ </Modal>
+}
+function PhotoAlbum({initial,onClose,info,back}){
+ const {items:photos,volume}=info;
+ const [index,setIndex]=useState(initial);
+ const [src,desc]=photos[index];
+ const touch=useRef(null);
+ function change(delta){setIndex(i=>(i+delta+photos.length)%photos.length)}
+ useEffect(()=>{
+  const keys=e=>{if(e.key==='ArrowRight')change(1);if(e.key==='ArrowLeft')change(-1)};
+  window.addEventListener('keydown',keys);return ()=>window.removeEventListener('keydown',keys)
+ },[]);
+ return <Modal title={'Vol. '+volume+' photos'} onClose={onClose} variant="album" heading={<div className="frame-brand">
+   <img src="/mile-plus.jpg" alt="Mile Plus"/>
+   <div><span>Powered by</span><strong>Boho Basic</strong></div>
+   <b>Vol. {String(volume).padStart(2,'0')}</b>
+  </div>}>
+  <img className="album-photo" src={src} alt={desc} onTouchStart={e=>touch.current=e.touches[0]} onTouchEnd={e=>{
+    const start=touch.current,end=e.changedTouches[0];touch.current=null;
+    if(start&&Math.abs(end.clientX-start.clientX)>50&&Math.abs(end.clientY-start.clientY)<40)change(end.clientX>start.clientX?-1:1)
+   }}/>
+  <Partners frame/>
+  <div className="album-tools">
+   <button onClick={()=>change(-1)}>Previous</button>
+   <span role="status">{index+1} / {photos.length}</span>
+   <button onClick={()=>change(1)}>Next</button>
+  </div>
+  <button className="text-link ig back-to-album" onClick={back}><Images size={18}/>Back to album</button>
+ </Modal>
+}
+function Modal({title,heading,onClose,children,wide=false,variant}){
+ const ref=useRef(null);
+ useEffect(()=>{
+  const dialog=ref.current;dialog.showModal();document.body.style.overflow='hidden';
+  return ()=>{dialog.close();document.body.style.overflow=''};
+ },[]);
+ return <dialog ref={ref} className={wide?'wide':variant} aria-label={title} onCancel={ev=>{ev.preventDefault();onClose()}} onClick={ev=>{if(ev.target===ev.currentTarget)onClose()}}>
+   <div className="modal-inner"><div className="modal-title">{heading||<h2>{title}</h2>}<button className="iconbtn x" aria-label="Close" onClick={onClose}><X/></button></div>{children}</div>
+ </dialog>;
+}
+function ErrorText({text}){return text?<p role="alert" className="error">{text}</p>:null}
+function Spinner(){return <LoaderCircle className="spin" size={20} aria-label="Loading"/>}
+function Registration({config,initial,showEntry}){
+ const {event,mode,member}=config,races=categories(event);
+ const [chosen,setChosen]=useState(initial), [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [token]=useState(newToken);
+ async function submit(e){
+  e.preventDefault();if(busy)return;setBusy(true);setError('');
+  const form=Object.fromEntries(new FormData(e.currentTarget));
+  try{
+    const data=await request('start',{...form,token,fee:event.fees[chosen],mode,distance:races[chosen].km,categoryId:races[chosen].id,categoryVersion:JSON.stringify([races[chosen],event.times[chosen]])});
+    if(!member)storeEntry(token);
+    showEntry(member?{prn:data.prn}:{token},data);
+  }catch(ex){setError(ex.message);setBusy(false)}
+ }
+ return <form onSubmit={submit}>
+  <div className="subheading">Select your category</div>
+  <div className="race-options">{races.map((r,i)=><button type="button" key={i} aria-pressed={chosen===i} className={'choice c'+artIndex(r)} onClick={()=>setChosen(i)}>
+  <strong>{r.km?r.km+'K':r.name}</strong>{r.km&&<span>{r.name}</span>}<small>{money(event.fees[i])}</small></button>)}</div>
+  <Details item={races[chosen]}/>
+  <label>Full name<input required minLength={2} maxLength={80} name="name" defaultValue={member?.name} placeholder="Runner’s full name" autoComplete="name"/></label>
+  <label>Mobile number<div className="phone"><span>+977</span><input type="tel" inputMode="tel" name="phone" defaultValue={member?.phone} required maxLength={10} pattern="9[678][0-9]{8}" title="Enter your 10-digit Nepal mobile number" placeholder="98XXXXXXXX" autoComplete="tel-national"/></div></label>
+  <label>Email address {!config.emailRequired&&<small>(optional)</small>}<input required={!!config.emailRequired} type="email" name="email" defaultValue={member?.email?.slice(0,128)} placeholder="you@example.com" autoComplete="email" maxLength={128}/></label>
+  <p className="muted small">{config.emailRequired?'We’ll email you after the club reviews your payment. You can also check My entry.':'Check My entry for the club’s decision after payment.'}</p>
+  {mode==='offline'?<p className="demo">The club has paused payments. Please check back later.</p>:<p className="small muted">Pay by QR and confirm your payment. Your place is reserved only after the admin approves it.</p>}
+  <ErrorText text={error}/>
+  <button disabled={busy || mode==='offline'} className="button full primary">{busy?<Spinner/>:<QrCode size={19}/>} {busy?'Preparing QR…':'Proceed to payment · '+money(event.fees[chosen])}</button>
+ </form>
+}
+function Share({event,volume}){
+ const [copied,setCopied]=useState(false);
+ const url=location.origin+location.pathname+(volume?'#album-'+volume:'');
+ const title=event.title+' '+event.subtitle+(volume?' · Vol. '+volume:'');
+ const label=volume?'Share album':'Share event';
+ const share=async()=>{
+  if(navigator.share){try{return await navigator.share({title,url})}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);setCopied(true);setTimeout(()=>setCopied(false),2800)}catch{window.prompt(volume?'Copy album link':'Copy event link',url)}
+ };
+ return <div className="share"><button className="share-btn" title={label} aria-label={label} onClick={share}>{copied?<Check/>:<Share2/>}</button>{copied&&<span role="status">Link copied</span>}</div>
+}
+function Checkout({initial,access,event,onClose}){
+ const [entry,setEntry]=useState(initial),[qr,setQr]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const lock=useRef(false);
+ const {mode,status,fee,name,prn,distance}=entry;
+ const pending=status==='pending',personal=entry.channel==='personal';
+ async function check(){
+  if(lock.current)return;
+  lock.current=true;setBusy(true);
+  try{
+    const data=await request('status',access);
+    setEntry(prev=>prev.status==='pending'?data:prev);setError('');
+  }catch{setError('Could not refresh the admin decision. Try again later. Do not pay again.')}
+  finally{lock.current=false;setBusy(false)}
+ }
+ // This only reads the club's saved decision. It never contacts a bank.
+ useEffect(()=>{
+   if(!pending||!personal)return;
+   function refresh(){if(!document.hidden)check()}
+   const timer=setInterval(refresh,15000);
+   document.addEventListener('visibilitychange',refresh);
+   return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
+ },[pending,access,personal]);
+ useEffect(()=>{
+  if(entry.qr)QRCode.toDataURL(entry.qr,{width:660,margin:4,errorCorrectionLevel:'M'}).then(setQr).catch(()=>setError('Unable to display the QR. Open My entry and retry.'));
+ },[entry.qr]);
+ const date=prettyDate(event.date,true);
+ return <Modal title={pending?(entry.review?'Payment review':'Fonepay QR'):mode==='live'?'Entry approved':'Test entry complete'} onClose={onClose}>
+   <div className="checkout">
+    {pending?<><div className="pay-amount"><strong>{money(fee)}</strong><span>{entryLabel(entry)} · {name}</span></div>
+      {personal?<PersonalCheckout entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<p className="demo">This old checkout is closed. If you already paid, contact the club with this reference before paying again.</p>}
+      <ErrorText text={error}/>
+      {entry.beacon&&<div className={'reserved tier-'+entry.artwork}>{entry.beacon_image?<img className="reserved-art" src={"/api/art/"+entry.beacon_image} alt=""/>:<Animal km={entry.artwork}/>}<span>{entry.category_name} · Beacon #{String(entry.beacon).padStart(4,'0')}<small>Reserved until admin approval</small></span></div>}
+      <div className="reference">Reference · {prn}</div>
+      <p className="muted small">{access.prn?'Sign in to reopen My entry on any device.':'You can return through My entry on this device.'}</p>
+      </>:<>
+      <Beacon entry={entry} event={event} date={date} start={time(entry.category_time||event.times[0])} money={money}/>
+      <p className="small muted">{mode==='live'?'Keep your entry pass for race day.':'This test pass is not valid for race entry.'}</p>
+      <button className="button full primary" onClick={()=>window.print()}><Printer size={18}/> Print or save pass</button>
+      <button className="button full outline" onClick={onClose}>Done</button>
+     </>}
+     <Details item={{includes:entry.category_includes,description:entry.category_description}}/>
+    </div>
+ </Modal>
+}
+function MyEntries({showEntry,register,open,member}){
+ const [list,setList]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ async function load(){
+  setError('');setBusy(true);
+  try{
+   if(member){
+    const result=[];
+    let page;
+    do{page=await request('account/entries',{offset:result.length});result.push(...page)}while(page.length===50);
+    setList(result.map(entry=>({entry,access:{prn:entry.prn}})));
+   }else{
+    const result=await Promise.all(saved().map(async token=>{try{return {access:{token},entry:await request('status',{token})}}catch{setError('Some entries could not be loaded.');return null}}));
+    setList(result.filter(Boolean));
+   }
+  }catch(ex){setError(ex.message)}
+  finally{setBusy(false)}
+ }
+ async function select(access,entry){
+  if(busy)return;
+  setBusy(true);setError('');
+  try{showEntry(access,member?await request('status',access):entry)}
+  catch(ex){setError(ex.message);setBusy(false)}
+ }
+ useEffect(()=>{load()},[]);
+ const underReview=list?.some(({entry})=>entry.review==='waiting');
+ useEffect(()=>{
+  if(!underReview||busy)return;
+  const id=setTimeout(()=>{if(!document.hidden)load()},15000);
+  const resume=()=>{if(!document.hidden)load()};
+  document.addEventListener('visibilitychange',resume);
+  return ()=>{clearTimeout(id);document.removeEventListener('visibilitychange',resume)};
+ },[underReview,busy,list]);
+ return <>{!list?!error&&<Spinner/>:list.length?<><p className="muted">{member?'Entries saved to your profile':'Entries saved on this device'}</p>{list.map(({access,entry:e})=><button disabled={busy} key={e.prn} className="entry-row" onClick={()=>select(access,e)}><span><b>{e.name} · {entryLabel(e)}</b><small>{money(e.fee)} · {e.mode==='live'?'': 'Test · '}{e.status==='pending'?(e.review==='waiting'?'Under review':e.review==='check'?'Check transaction ID':e.expires<Date.now()?'Check payment':'Payment pending'):e.mode==='live'?'Approved':'Completed'}</small></span><ChevronRight/></button>)}</>:!error&&<div className="empty"><Ticket size={44}/><h3>No entries yet</h3><p>{member?'Your registrations, payment status and race passes will appear here.':'Once you register, you can find your payment QR and entry pass here on this device.'}</p></div>}
+ {error&&<><ErrorText text={error}/><button className="button outline" onClick={load}>Retry</button></>}
+ {open&&<button className="button primary full" onClick={register}>{list?.length?'Register another runner':'Register now'}</button>}</>
+}
+function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,reviewsOnly}){
+ const [tab,setTab]=useState(initialTab||'event'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [message,setMessage]=useState(''),[entries,setEntries]=useState([]),[filter,setFilter]=useState(reviewsOnly?'review':'all'),[tier,setTier]=useState('all');
+ const loading=useRef(false);
+ const {event,mode}=config;
+ async function load(){
+   if(loading.current)return;loading.current=true;setBusy(true);setError('');
+   try{
+    let rows=[],page;
+    do {page=await request('organizer/list',{offset:rows.length});rows.push(...page)}while(page.length===250);
+    setEntries(rows)
+   }catch(ex){setError(ex.message)}
+   finally{loading.current=false;setBusy(false)}
+ }
+ useEffect(()=>{if(tab!=='list')return;load();const t=setInterval(()=>{if(!document.hidden)load()},10000);return ()=>clearInterval(t)},[tab]);
+ async function save(e){
+   e.preventDefault();setBusy(true);setError('');setMessage('');
+   try{
+    const saved=await request('organizer/save',await categoryData(e.target));
+    update(saved);setTier('all');setMessage('Event saved. Colors apply to all entries. Registration changes apply to new entries.');
+   }catch(ex){setError(ex.message)}
+   finally{setBusy(false)}
+ }
+ const selectedEntries=tier==='all'?entries:entries.filter(e=>e.category_id===tier);
+ const confirmed=selectedEntries.filter(r=>r.mode==='live'&&r.status==='paid');
+ const waiting=selectedEntries.filter(e=>e.review==='waiting'&&e.status==='pending');
+ const rows=(filter==='review'?waiting:filter==='paid'?confirmed:filter==='all'?selectedEntries:selectedEntries.filter(e=>filter==='test'?e.mode!=='live':e.status==='pending'&&e.mode==='live'));
+ function download(){
+  function cell(v){let s=String(v??'');return '"'+(/^[\s=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'}
+  const csv=[Object.keys(rows[0]).join(','),...rows.map(r=>Object.entries(r).map(([key,val])=>cell(key.endsWith('_at')&&val?new Date(val).toISOString():val)).join(','))].join('\r\n');
+  saveFile('\uFEFF'+csv,'text/csv;charset=utf-8','mile-plus-'+filter+'.csv')
+ }
+ return <>
+  <div className="tabs">{[['event','Event'],['payments','Payments'],['albums','Albums'],['list','Runners']].map(([v,t])=><button key={v} aria-pressed={tab===v} onClick={()=>{setTab(v);setError('');setMessage('')}}>{t}</button>)}</div>
+  {tab==='albums'?<AlbumManager albums={albums} save={saveAlbum} initial={initialVolume} request={request}/>:tab==='event'?<form onSubmit={save} onChange={()=>setMessage('')}>
+    <div className="cols"><label>Event name, first line<input name="title" maxLength={15} required defaultValue={event.title}/></label><label>Second line<input name="subtitle" maxLength={15} required defaultValue={event.subtitle}/></label></div>
+    <div className="cols"><label>Race date<input type="date" required name="date" defaultValue={event.date}/></label><label>Start location<input required name="venue" maxLength={56} defaultValue={event.venue}/></label></div>
+    <label>Beacon pickup location<input name="pickup" maxLength={120} placeholder="Leave blank to announce later" defaultValue={event.pickup||''}/></label>
+    <fieldset className="art-fieldset" disabled={busy}><CategoryEditor key={JSON.stringify([event.categories,event.fees,event.times,event.categoryColors])} event={event}/></fieldset>
+    <label className="toggle"><input type="checkbox" name="open" defaultChecked={event.open}/> Accept registrations until the first start</label>
+    <p className="muted small">Manual approval only. Set your QR in Payments and review reported payments in Runners.</p>
+    <ErrorText text={error}/>{message&&<p className="notice" role="status">{message}</p>}
+    <button disabled={busy} className="button full primary">{busy?<Spinner/>:<Check/>}Save event</button>
+  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:<>
+    <CategoryFilter event={event} entries={entries} value={tier} select={setTier}/>
+    <MailSetup onChange={emailRequired=>update(old=>({...old,emailRequired}))} request={request} expanded={location.hash==='#emails'}/>
+    <button className="queue-summary" aria-pressed={filter==='review'} onClick={()=>{setFilter(filter==='review'?'all':'review')}}><Clock3 size={19}/>{waiting.length} awaiting review <b>{filter==='review'?'All statuses':'Review payments'}</b></button>
+    <div className="totals"><span>{confirmed.length} paid {confirmed.length===1?'entry':'entries'}</span><span>{money(confirmed.reduce((n,r)=>n+r.fee,0))} collected</span></div>
+    <div className="controls runner-controls"><select aria-label="Filter entries" value={filter} onChange={ev=>setFilter(ev.target.value)}><option value="all">All entries</option><option value="review">Needs review</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="test">Test</option></select>
+    <button aria-label="Refresh" title="Refresh payment status" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button>
+    <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button></div>
+    <ErrorText text={error}/>
+    <p className="muted small">Only entries you approve count as paid. Confirm the incoming credit in Fonepay before approving.</p>
+    {!rows.length?<p className="empty">{busy?'Checking entries…':'No entries in this view.'}</p>:rows.map(r=><div className="runner" key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}><span className="runner-category"><i/>{entryLabel(r)}</span><b>{r.name}</b><strong>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':'Pending'} · {money(r.fee)}</strong><span>{r.phone} {r.email}</span><small>{r.beacon&&'Beacon #'+String(r.beacon).padStart(4,'0')+' · '}{r.prn}{r.trace&&' · '+r.trace}</small><Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/></div>)}
+   </>}
+ </>
+}
+function RaceDay({event}){
+ return <section id="race-day" className="race-day"><div className="wrap info-grid">
+  <div><h2>Race day</h2>
+  <p><CalendarDays/>{prettyDate(event.date)}</p><p><MapPin/>{event.venue}</p>
+  <div className="race-tools"><button className="button outline" onClick={()=>calendar(event)}><CalendarPlus size={19}/>Add to calendar</button><Share event={event}/></div></div>
+  <div><h3>Start times</h3>
+  <p className="muted">All times are local to Nepal. Plan to arrive 30 minutes before your start.</p>
+  {categories(event).map((r,i)=>({...r,t:event.times[i]})).sort((a,b)=>a.t.localeCompare(b.t)).map(r=><div className="time-row" key={r.id}><span>{titleFor(r)}</span><strong>{time(r.t)}</strong></div>)}</div>
+ </div></section>
+}
+function Faq({config}){
+ const {event,mode}=config;
+ const items=[
+ ['How do I register?', 'Choose a category, enter the runner’s details, then proceed to the payment QR. Register each runner separately.'],
+ ['How do I pay with Fonepay?', 'Scan the club QR, check the recipient and pay the exact fee. Put the registration code in the payment remarks, then return here and press Confirm payment & register.'],
+ ['What if I paid but my entry is still pending?', 'An admin checks every payment manually. Open My entry on the same account or browser to see the decision. Keep your receipt and do not pay again.'],
+ ['Where do I find my entry pass?', 'Sign in and open My entry on any device. For guest entries, use the original browser. You can link older entries from your profile using the phone number you registered with. After approval, print or save your pass as a PDF.'],
+ ['Where does the race start?', event.venue==='Chitwan, Nepal'?'The run will take place in Chitwan, Nepal. The exact meeting point is still to be announced. Check Race day for your start time.':'All categories start at '+event.venue+'. Check Race day for your start time and arrive 30 minutes early.']
+ ];
+ return <section className="wrap info-grid faq" id="faq"><h2>FAQs</h2><div>{items.map(([q,a])=><details key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div></section>
+}
+function Header({entries,member,profile,loaded}){
+ const [menu,setMenu]=useState(false),[active,setActive]=useState('overview');
+ useEffect(()=>{
+   const track=()=>{
+    const anchored=[...nav].reverse().find(([id])=>(document.getElementById(id)?.getBoundingClientRect().top??999)<160);
+    setActive(window.innerHeight+window.scrollY>=document.body.offsetHeight-10?'faq':anchored?.[0]||'overview');
+   };
+   const escape=ev=>{if(ev.key==='Escape')setMenu(false)};
+   track();window.addEventListener('scroll',track,{passive:true});window.addEventListener('keydown',escape);
+   return ()=>{window.removeEventListener('scroll',track);window.removeEventListener('keydown',escape)};
+ },[]);
+ return <header><div className="wrap navbar">
+  <Logo/><nav className={menu?'visible':''} aria-label="Main">{nav.map(([id,t])=><a href={'#'+id} key={id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{t}</a>)}</nav>
+  <div className="account-actions"><button className="my-entry" disabled={!loaded} onClick={()=>{setMenu(false);entries()}}><Ticket size={19}/>My entry</button>
+  <AccountButton member={member} loaded={loaded} open={()=>{setMenu(false);profile()}}/>
+  <button className="iconbtn menu" aria-label={menu?'Close menu':'Open menu'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div>
+ </div></header>
+}
+function Hero({event,open,showFilm,blocked}){
+ const slideshow=useSlideshow(heroPhotos.length,blocked);
+ const [widths,setWidths]=useState([1,1]);
+ const title=useRef(null);
+ useEffect(()=>{
+  function resize(){
+   const box=title.current;if(!box)return;
+   setWidths([...box.children].map(el=>Math.min(1,(box.clientWidth-el.offsetHeight*.075)/el.offsetWidth)));
+  }
+  resize();document.fonts.ready.then(resize);window.addEventListener('resize',resize);
+  return ()=>window.removeEventListener('resize',resize);
+ },[event.title,event.subtitle]);
+ return <section className="hero" aria-label="Run overview" {...slideshow.swipe}>
+  <BannerImages items={heroPhotos} state={slideshow}/>
+  <div className="wrap intro">
+   <div className={'status'+(!open?' closed':'')}><i/>{open?'Registration open':'Registration closed'}</div>
+   <h1 ref={title} aria-label={event.title+' '+event.subtitle}>{[event.title,event.subtitle].map((line,i)=><span key={i} style={{transform:'scaleX('+widths[i]+') skewX(-8deg)'}}>{line}</span>)}</h1>
+   <div className="meta"><span><CalendarDays/>{prettyDate(event.date,true)}</span><i/><span><MapPin/>{event.venue}</span></div>
+   <div className="actions"><a className="button signup" href="#distances">{open?'Register now':'View categories'}</a>
+    <button className="watch" onClick={showFilm}><span className="play"><Play fill="currentColor" size={16}/></span>Watch reel</button>
+   </div>
+   <BannerControls items={heroPhotos} state={slideshow}/>
+  </div>
+ </section>
+}
+function App(){
+ const [config,setConfig]=useState({event:defaults,open:isOpen(defaults),mode:'offline'}),[loaded,setLoaded]=useState(false),[failed,setFailed]=useState(false);
+ const [modal,setModal]=useState(null);
+ const [albumsReady,setAlbumsReady]=useState(false);
+ const [albums,setAlbums]=useState({}),[albumError,setAlbumError]=useState(false);
+ function loadAlbums(){
+  setAlbumError(false);
+  request('albums').then(setAlbums).catch(()=>setAlbumError(true)).finally(()=>setAlbumsReady(true));
+ }
+ useEffect(loadAlbums,[]);
+ function saveAlbum(n,data){
+  setAlbums(old=>{const next={...old};if(!data.link&&!data.photos.length)delete next[n];else next[n]=data;return next})
+ }
+ function openAlbum(volume){
+  history.replaceState(null,'','#album-'+volume);
+  setModal({id:'volume',volume});
+ }
+ useEffect(()=>{
+  if(!albumsReady)return;
+  function linkedAlbum(){
+   const volume=Number(location.hash.match(/^#album-([1-9]\d{0,2})$/)?.[1]);
+   if(volume&&volume<=presentVolume(albums)){
+    document.getElementById('albums')?.scrollIntoView?.({block:'start',behavior:'instant'});
+    setModal({id:'volume',volume});
+   }else if(location.hash==='#albums'){
+    document.getElementById('albums')?.scrollIntoView?.({block:'start',behavior:'instant'});
+   }
+  }
+  linkedAlbum();
+  window.addEventListener('hashchange',linkedAlbum);
+  return ()=>window.removeEventListener('hashchange',linkedAlbum)
+ },[albumsReady]);
+ const selected=modal?.volume?volumeInfo(modal.volume,albums,photos):null;
+ function load(){setFailed(false);request('event').then(async data=>{
+  if(data.runnerAuth&&!data.organizer){
+   await connect(data.runnerAuth);
+   if((await runnerHeaders())['X-Runner-Token'])data=await request('event');
+  }
+  setConfig(data);setLoaded(true)
+ }).catch(()=>setFailed(true))}
+ useEffect(load,[]);
+ const {event,organizer,open,mode,member}=config;
+ useEffect(()=>{
+  if(!loaded)return;
+  const openLink=()=>{
+   if(location.hash==='#distances')document.getElementById('distances')?.scrollIntoView?.({block:'start',behavior:'instant'});
+   if(location.hash==='#entries')setModal({id:'entries'});
+   if(organizer&&location.hash==='#emails')setModal({id:'organizer',tab:'list'});
+   if(organizer&&location.hash==='#categories')setModal({id:'organizer',tab:'event'});
+   if(organizer&&location.hash==='#runners')setModal({id:'organizer',tab:'list'});
+   if(organizer&&location.hash==='#reviews')setModal({id:'organizer',tab:'list',reviewsOnly:true});
+   if(location.hash==='#profile')setModal({id:'profile'});
+   if(organizer&&location.hash==='#payments')setModal({id:'organizer',tab:'payments'});
+  };
+  openLink();window.addEventListener('hashchange',openLink);
+  return ()=>window.removeEventListener('hashchange',openLink);
+ },[loaded,organizer]);
+ const races=categories(event);
+ const preferred=Math.max(0,races.findIndex(r=>r.id===String(member?.distance)));
+ const myEntries=()=>setModal({id:'entries'});
+ const profile=()=>setModal({id:'profile'});
+ const canRegister=open&&loaded&&mode!=='offline';
+ useEffect(()=>{document.title=event.title+' '+event.subtitle+' | '+event.venue},[event]);
+ const register=index=>setModal({id:'register',index}), view=(access,entry)=>setModal({id:'entry',access,entry});
+ const close=()=>{
+  if(['#runners','#categories','#payments','#profile','#reviews','#entries','#emails'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash.startsWith('#album-'))history.replaceState(null,'','#albums');
+  setModal(null)
+ };
+ return <div id="overview">
+   <Header entries={myEntries} profile={profile} member={member} loaded={loaded}/>
+   {loaded&&config.signedIn!==undefined&&<Notifications request={request} member={member} keys={saved} entries={myEntries} paused={!!modal}/>}
+   <main>
+    <Hero blocked={!!modal} showFilm={()=>setModal({id:'film'})} event={event} open={open&&mode!=='offline'}/>
+    <Partners blocked={!!modal}/>
+    <section id="distances" className="wrap distances">
+     <div className="section-heading"><h2>Choose your category</h2><button className="text-link" onClick={()=>setModal({id:'compare'})}><ListFilter size={19}/><span>Compare<span className="long"> categories</span></span></button></div>
+     {organizer&&<button className="text-link manage-categories" onClick={()=>setModal({id:'organizer',tab:'event'})}><Settings2 size={17}/>Manage categories</button>}
+     {failed&&<p className="error">Couldn’t load event settings. <button onClick={load}>Retry</button></p>}
+     {loaded&&mode==='offline'&&<p className="demo" style={{marginBottom:18}}>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer',tab:'payments'})}>Set up or resume the club QR in Payments</button>:'Registration is paused until the club activates its QR.'}</p>}
+    <div className="cards">
+     {races.map((r,i)=><article key={r.id} className={'race-card c'+artIndex(r)}>
+      <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={"/api/art/"+r.cover} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
+      <div className="card-body">
+       <div className="race-stats">
+        <div><span><Ticket size={16}/>Entry fee</span><strong>{money(event.fees[i])}</strong></div>
+        <div><span><Clock3 size={16}/>Start time</span><strong>{time(event.times[i])}</strong></div>
+       </div>
+       <Details item={r}/>
+       <button onClick={()=>register(i)} disabled={!canRegister} className="button" aria-label={'Register for '+(r.km&&races.filter(a=>a.km===r.km).length===1?r.km+'K':titleFor(r))}>{open&&mode!=='offline'?'Select '+(r.km?r.km+'K':'category'):'Closed'}</button>
+      </div></article>)}
+     </div>
+    </section>
+    <RaceDay event={event}/>
+    <Albums albums={albums} photos={photos} open={openAlbum} failed={albumError} retry={loadAlbums} instagram={<InstagramLink/>}/>
+    <Faq config={config}/>
+   </main>
+   <footer><div className="wrap"><Logo/><p>{event.title} {event.subtitle} · {event.date.slice(0,4)}</p>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer'})}><Settings2 size={18}/>Organizer</button>:config.signedIn!==undefined&&<button className="text-link" onClick={profile}>{member?'My profile':'Sign in'}</button>}</div></footer>
+   {modal?.id==='profile'&&<Profile races={races} Modal={Modal} close={close} member={member} request={request} entries={myEntries}
+     update={next=>setConfig(old=>({...old,member:next}))} runnerAuth={config.runnerAuth} offline={config.signedIn===undefined}
+     register={canRegister?()=>register(preferred):null} manage={tab=>setModal({id:'organizer',tab})} tokens={saved()} forget={forget}/>}
+   {modal?.id==='film'&&<Film onClose={close}/>}
+   {modal?.id==='volume'&&<AlbumDetails share={<Share event={event} volume={modal.volume}/>} info={selected} Modal={Modal} InstagramLink={InstagramLink} close={close}
+     showFilm={()=>setModal({id:'film'})} showPhoto={index=>setModal({id:'album',index,volume:modal.volume})}
+     manage={organizer?()=>setModal({id:'organizer',tab:'albums',volume:modal.volume}):null}/>}
+   {modal?.id==='album'&&<PhotoAlbum initial={modal.index} info={selected} back={()=>openAlbum(modal.volume)} onClose={close}/>}
+   {modal?.id==='register'&&<Modal title="Runner details" onClose={close}><Registration config={config} initial={modal.index} showEntry={view}/></Modal>}
+   {modal?.id==='entry'&&<Checkout initial={modal.entry} access={modal.access} event={event} onClose={close}/>}
+   {modal?.id==='entries'&&<Modal title="My entry" onClose={close}><MyEntries member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
+   {modal?.id==='organizer'&&organizer&&<Modal title="Organizer" onClose={close} wide><Organizer key={modal.tab} config={config} update={setConfig} initialTab={modal.tab} albums={albums} saveAlbum={saveAlbum} initialVolume={modal.volume} reviewsOnly={modal.reviewsOnly}/></Modal>}
+   {modal?.id==='compare'&&<Modal title="Compare categories" onClose={close} wide><p className="muted">All races start at {event.venue} on {prettyDate(event.date,true)}.</p>
+    <div className="comparison">{races.map((r,i)=><div className={'compare c'+artIndex(r)} key={r.id}><strong>{r.km?r.km+'K':'—'}</strong><div><b>{r.name}</b><span>{time(event.times[i])} · {money(event.fees[i])}</span><Details item={r}/></div><button className="button dark mini" onClick={()=>register(i)} disabled={!open||!loaded||mode==='offline'}>{open&&mode!=='offline'?'Select':'Closed'}</button></div>)}</div></Modal>}
+ </div>;
+}
+createRoot($).render(<App/>);

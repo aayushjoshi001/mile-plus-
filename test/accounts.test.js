@@ -1,0 +1,331 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+import {database} from '../scripts/local-data.mjs';
+import worker from '../dist/server/index.js';
+
+const url='https://club.example.test';
+const user=(id,email=id+'@example.test')=>({'oai-authenticated-user-id':id,'oai-authenticated-user-email':email});
+const dev=user('dev'),owner=user('owner'),runner=user('sam'),other=user('someone');
+const reg=()=>({token:crypto.randomUUID().replaceAll('-','').repeat(2),phone:'9812345678',email:'dev@example.test',name:'Test Runner',mode:'personal',fee:800,distance:5});
+function setup(override={}){
+ const env={DB:database(),SUPER_ADMIN_EMAIL:'Dev@example.test',ORGANIZER_EMAIL:'retired@example.test',...override};
+ const get=(path,options={})=>worker.fetch(new Request(url+path,options),env);
+ async function call(path,auth={},data,expected=200){
+  const headers={'Content-Type':'application/json',...auth};
+  const response=await get('/api/'+path,{headers,method:data?'POST':'GET',body:JSON.stringify(data)});
+  const body=await response.json();
+  assert.equal(response.status,expected,path+' '+JSON.stringify(body));
+  return body;
+ }
+ return {call,get,env};
+}
+const assign={email:'Owner@EXAMPLE.test',revision:0,confirm:true};
+test('Only the developer can delegate, replace or revoke Admin. All staff routes recheck access.',async()=>{
+ const {call}=setup();
+ const anon=await call('event',{'oai-authenticated-user-email':'dev@example.test'});
+ assert.equal(anon.member,null);assert.equal(anon.organizer,false);
+ await call('account/admin',{},assign,401);
+ for(const visitor of [runner,owner,user('retired'),{'oai-authenticated-user-id':'anonymous'}]){
+  const info=await call('event',visitor);
+  assert.equal(info.member.role,'runner');assert.equal(info.organizer,false);
+  for(const name of ['profile','connection'])assert.ok(!(name in info));
+  assert.ok(!('admin' in info.member));
+  await call('account/admin',visitor,assign,403);
+ }
+ const info=await call('event',dev);
+ assert.equal(info.member.role,'super_admin');assert.equal(info.member.admin.email,'');
+ for(const bad of [{confirm:false},{email:null},{email:'OWNER'},{email:'dev@EXAMPLE.test'}])
+   await call('account/admin',dev,{...assign,...bad},400);
+ await call('account/admin',{...dev,origin:'https://elsewhere.test'},assign,403);
+ await call('account/admin',{...dev,'sec-fetch-site':'cross-site'},assign,403);
+ assert.deepEqual(await call('account/admin',dev,assign),{email:'owner@example.test',revision:1});
+ await call('account/admin',dev,assign,409);
+ const active=await call('event',owner);
+ assert.equal(active.member.role,'admin');assert.ok(active.organizer);assert.ok(!('admin' in active.member));
+ assert.equal((await call('organizer/save',owner,info.event)).member.role,'admin');
+ await call('organizer/list',owner,{});
+ await call('albums',owner,{action:'link',volume:3,link:'https://photos.app.goo.gl/sample'});
+ await call('account/admin',owner,{...assign,revision:1},403);
+ await call('account/admin',dev,{...assign,email:'sam@example.test',revision:1});
+ for(const action of ['organizer/list','organizer/qr','organizer/save','organizer/fonepay','organizer/import','albums'])
+   await call(action,owner,{},403);
+ assert.equal((await call('event',owner)).member.role,'runner');
+ assert.equal((await call('event',runner)).member.role,'admin');
+ await call('account/admin',dev,{...assign,email:'',revision:2});
+ await call('organizer/list',runner,{},403);
+ assert.deepEqual((await call('event',dev)).member.admin,{email:'',revision:3});
+});
+test('Profiles persist by trusted ID and cannot edit sign-in identity or privileges',async()=>{
+ const {call}=setup({CLUB_ADMIN_EMAIL:'owner@example.test'});
+ const headers={...runner,'oai-authenticated-user-full-name':encodeURIComponent('बिनय श्रेष्ठ'),'oai-authenticated-user-full-name-encoding':'percent-encoded-utf-8'};
+ const initial=await call('event',headers);
+ assert.equal(initial.member.name,'बिनय श्रेष्ठ');
+ const details={name:'Sam Rana',phone:'9800000000',city:'Chitwan',distance:10};
+ for(const bad of [{email:'dev@example.test'},{id:'dev'},{role:'admin'},{name:' '},{phone:'777'},{distance:7},{city:'x'.repeat(61)}])
+  await call('account/save',runner,{...details,...bad},400);
+ await call('account/save',{},details,401);
+ const saved=await call('account/save',runner,details);
+ assert.deepEqual(saved,{...details,role:'runner',email:'sam@example.test'});
+ assert.deepEqual((await call('event',runner)).member,saved);
+ assert.equal((await call('event',user('other','sam@example.test'))).member.phone,'');
+ assert.equal((await call('event',user('sam','new@example.test'))).member.city,'Chitwan');
+ assert.equal((await call('event',owner)).member.role,'admin');
+ await call('account/admin',dev,{...assign,email:''});
+ assert.equal((await call('event',owner)).member.role,'runner');
+});
+test('Account entries follow their creator on different devices. A token, PRN or matching contact email cannot cross accounts.',async()=>{
+ const {call}=setup();
+ await call('organizer/qr',dev,receiver);
+ const form=reg(),entry=await call('start',runner,form);
+ const {prn}=entry;
+ const list=await call('account/entries',runner,{});
+ assert.equal(list.length,1);assert.equal(list[0].prn,prn);
+ for(const field of ['access_hash','owner_id','socket_url','qr','merchant','phone'])assert.ok(!(field in list[0]));
+ for(const headers of [dev,other,user('someone','sam@example.test')]){
+  assert.deepEqual(await call('account/entries',headers,{}),[]);
+  await call('start',headers,form,404);
+  for(const action of ['claim','status','listen','simulate']){
+   await call(action,headers,{prn},404);
+   await call(action,headers,{token:form.token},404);
+  }
+ }
+ await call('account/entries',{},{},401);
+ await call('status',{},{prn},401);
+ await call('status',{},{token:form.token},404);
+ assert.equal((await call('status',runner,{prn})).name,'Test Runner');
+ await call('simulate',runner,{prn},404);
+ assert.equal((await call('account/entries',runner,{}))[0].status,'pending');
+});
+test('Older guest entries link only once with the original browser key and matching phone',async()=>{
+ const {call}=setup();
+ await call('organizer/qr',dev,receiver);
+ const form=reg(),entry=await call('start',{},form);
+ const keys={phone:form.phone,tokens:[form.token]};
+ assert.deepEqual(await call('account/entries',runner,{}),[]);
+ await call('status',runner,{prn:entry.prn},404);
+ assert.deepEqual((await call('account/link',runner,{...keys,phone:'9800000000'})).linked,[]);
+ assert.deepEqual((await call('account/link',runner,{...keys,tokens:[reg().token]})).linked,[]);
+ assert.deepEqual((await call('account/link',runner,keys)).linked,[0]);
+ assert.deepEqual((await call('account/link',other,keys)).linked,[]);
+ await call('status',{},{token:form.token},404);
+ assert.equal((await call('account/entries',runner,{}))[0].prn,entry.prn);
+});
+
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function view(t,get,identity,width=390,hash='#profile'){
+ const dom=new JSDOM(await (await get('/')).text(),{url:url+'/'+hash,runScripts:'outside-only'});
+ const w=dom.window,d=w.document;
+ t.after(()=>w.close());
+ Object.defineProperty(w,'innerWidth',{value:width});
+ w.fetch=(path,init={})=>get(path,{...init,headers:{...init.headers,...identity}});
+ d.fonts={ready:Promise.resolve()};
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false};
+ w.eval(await (await get('/app.js')).text());
+ const find=async selector=>{
+  for(let i=0;i<120;i++){const el=d.querySelector(selector);if(el)return el;await delay(10)}
+  throw Error('Missing '+selector+' '+d.querySelector('dialog')?.textContent);
+ };
+ const click=async selector=>{(await find(selector)).click();await delay(25)};
+ async function fill(selector,value){
+   const el=await find(selector);
+   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set.call(el,value);
+   el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));await delay(15);
+ }
+ await find('.account-button:not(:disabled)');
+ return {find,click,fill,d,w};
+}
+test('Guest sign-in, runner edit, saved preferences and registration defaults in the mobile interface',async t=>{
+ const {get,call}=setup();
+ await call('organizer/qr',dev,receiver);
+ const guest=await view(t,get,{},360,'');
+ await guest.click('.account-button');
+ const login=await guest.find('dialog a');
+ assert.equal(login.target,'_top');assert.equal(login.getAttribute('href'),'/signin-with-chatgpt?return_to=%2F%23profile');
+ const {find,d,click,fill}=await view(t,get,runner);
+ assert.equal((await find('dialog h2')).textContent,'Runner profile');
+ assert.equal(d.querySelector('.club-tools,.access-link'),null);
+ assert.equal((await find('.member-logout')).target,'_top');
+ await click('.edit-account');
+ await fill('[name=name]','Sam Rana');await fill('[name=city]','Chitwan');
+ await fill('[name=phone]','9800000000');await fill('[name=distance]','21');
+ await click('.member-form .primary');
+ assert.equal((await find('.member-identity strong')).textContent,'Sam Rana');
+ assert.equal((await find('.member-register')).textContent,'Register for 21K');
+ await click('.member-register');
+ assert.equal((await find('[name=name]')).value,'Sam Rana');
+ assert.equal((await find('[name=phone]')).value,'9800000000');
+ assert.equal((await find('[name=email]')).value,'sam@example.test');
+ assert.equal((await find('.choice[aria-pressed=true] strong')).textContent,'21K');
+});
+test('Super Admin confirmation and club owner tools on desktop and mobile',async t=>{
+ const {get}=setup();
+ const page=await view(t,get,dev,1440);
+ assert.equal((await page.find('dialog h2')).textContent,'Super Admin profile');
+ await page.click('.access-link');await page.fill('[name=ownerEmail]','owner@example.test');
+ await page.click('.admin-access .primary');
+ assert.equal((await page.find('.admin-access .primary')).textContent,'Confirm Admin');
+ await page.click('.admin-access .primary');
+ assert.equal((await page.find('.access-link small')).textContent,'owner@example.test');
+ const club=await view(t,get,owner,360);
+ assert.equal((await club.find('dialog h2')).textContent,'Admin profile');
+ assert.equal(club.d.querySelector('.access-link'),null);
+ assert.equal(club.d.querySelectorAll('.club-tools button').length,4);
+ await club.click('.club-tools button:nth-child(3)');
+ assert.equal((await club.find('.tabs [aria-pressed=true]')).textContent,'Albums');
+ await page.click('.access-link');await page.click('.admin-access .outline');
+ await page.click('.admin-access .primary');await page.find('.access-link');
+ const removed=await view(t,get,owner,430);
+ assert.equal((await removed.find('dialog h2')).textContent,'Runner profile');
+});
+
+test('Supabase connection is restricted and verified external users can never become staff',async t=>{
+ const {call}=setup();
+ const config={url:'https://sample.supabase.co',key:'sb_publishable_sample',confirm:true};
+ await call('account/supabase',runner,config,403);
+ await call('account/supabase',dev,{...config,key:'sb_secret_invalid'},400);
+ await call('account/supabase',dev,{...config,url:'https://sample.supabase.co.evil.test'},400);
+ const old=globalThis.fetch;
+ t.after(()=>globalThis.fetch=old);
+ globalThis.fetch=async(url,{headers})=>{
+  assert.equal(headers.apikey,config.key);
+  if(url===config.url+'/auth/v1/settings')return Response.json({external:{email:true,google:true}});
+  assert.equal(url,config.url+'/auth/v1/user');
+  return headers.Authorization==='Bearer valid'?Response.json({email_confirmed_at:'2026',id:'dev',email:'dev@example.test',user_metadata:{role:'admin'}}):new Response('',{status:401});
+ };
+ await call('account/supabase',dev,config);
+ await call('account/supabase',dev,config,400);
+ const auth={'x-runner-token':'valid'};
+ const info=await call('event',auth);
+ assert.equal(info.member.role,'runner');assert.equal(info.member.provider,'supabase');
+ assert.equal(info.organizer,false);
+ await call('organizer/list',auth,{},403);
+ await call('event',{...dev,'x-runner-token':'expired'},undefined,401);
+ await call('organizer/qr',dev,receiver);
+ const one=reg(),first=await call('start',auth,one);
+ assert.equal(first.beacon,1);
+ assert.equal((await call('start',auth,one)).beacon,first.beacon);
+ assert.equal((await call('start',auth,reg())).beacon,2);
+ assert.equal((await call('status',auth,{prn:first.prn})).beacon,first.beacon);
+ assert.equal((await call('organizer/list',dev,{})).find(x=>x.prn===first.prn).beacon,1);
+ assert.deepEqual(await call('account/entries',dev,{}),[]);
+});
+test('Configured runner page offers Google and email sign-up',async t=>{
+ const {get}=setup({SUPABASE_URL:'https://sample.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_demo'});
+ const {find,click,d}=await view(t,get,{});
+ assert.match((await find('.runner-login')).textContent,/Continue with Google/);
+ await click('.runner-login .tabs button:last-child');
+ assert.equal(d.querySelector('.runner-login input[type=password]').autocomplete,'new-password');
+ assert.match(d.querySelector('.runner-login .primary').textContent,/Create runner account/);
+});
+
+const receiver={action:'configure',confirm:true,payee:'Example Club',payload:'SIMULATED-NON-PAYABLE-CLUB-QR'};
+const mail={action:'connect',to:'admin@example.test',from:'race@example.test',key:'re_samplefakeonly',confirm:true};
+const registration=()=>({...reg(),email:'runner@example.test',mode:'personal',fee:1500,distance:10});
+test('Manual review requires a matching credit, authentic staff and an unused bank transaction',async t=>{
+ const {env,call}=setup({FONEPAY_CONFIG_KEY:'1'.repeat(64)});
+ const messages=[];
+ const old=globalThis.fetch;t.after(()=>{globalThis.fetch=old});
+ let fail=false;
+ globalThis.fetch=async (url,opts)=>{
+  assert.equal(url,'https://api.resend.com/emails');
+  assert.equal(opts.headers.Authorization,'Bearer '+mail.key);
+  messages.push([JSON.parse(opts.body),opts.headers['Idempotency-Key']]);
+  return fail?new Response('error',{status:500}):Response.json({id:'ok'});
+ };
+ await call('account/admin',dev,assign);
+ await call('organizer/mail',runner,mail,403);
+ await call('organizer/mail',owner,mail);
+ const info=await call('organizer/mail',owner,{action:'read'});
+ assert.equal(info.to,mail.to);assert.equal(info.key,undefined);
+ assert.ok(!env.DB.prepare('SELECT sealed FROM notification_config').first().sealed.includes(mail.key));
+ await call('start',runner,reg(),503);
+ const config=await call('organizer/qr',owner,receiver);
+ const {prn}=await call('start',runner,registration());
+ const report={prn,transaction:'BANK-001',confirm:true};
+ await call('report',other,report,404);
+ await call('report',runner,{...report,transaction:'!' },400);
+ await call('report',runner,report);
+ await call('report',runner,report);
+ assert.equal(messages.length,2);
+ const [alert]=messages[1];assert.deepEqual(alert.to,[mail.to]);assert.match(alert.text,/10K · NPR 1,500/);assert.match(alert.text,/#reviews/);
+ const pending=await call('status',runner,{prn});assert.equal(pending.status,'pending');assert.equal(pending.review,'waiting');assert.equal(pending.qr,null);
+ const review=async prn=>(await call('organizer/list',owner,{})).find(x=>x.prn===prn);
+ const row=await review(prn);
+ const approval={...report,reportedAt:row.reported_at,review:row.review,amount:1500,distance:10,decision:'approve'};
+ await call('organizer/review',runner,approval,403);
+ for(const invalid of [{amount:800},{distance:5},{transaction:'OTHER'},{confirm:false}]){
+  await call('organizer/review',owner,{...approval,...invalid},invalid.confirm===false?409:400);
+ }
+ await call('organizer/import',owner,{key:config.profile.key,confirm:true,records:[{trace:report.transaction,note:prn,fee:1500,status:'success',currency:'NPR',direction:'credit'}]},404);
+ fail=true;await call('organizer/review',owner,approval);
+ assert.equal((await review(prn)).notice_state,'failed');
+ assert.equal((await call('status',runner,{prn})).status,'paid');
+ assert.equal((await call('notifications',runner,{}))[0].review,'approved');
+ assert.deepEqual(await call('notifications',other,{}),[]);
+ await call('organizer/review',owner,approval,409);
+ fail=false;await call('organizer/retry',owner,{...approval,review:'approved'});
+ assert.deepEqual(messages.at(-1)[0].to,['runner@example.test']);
+ assert.equal(messages.at(-1)[1],messages.at(-2)[1]);
+ await call('organizer/retry',owner,{...approval,review:'approved'},409);
+ const next=await call('start',other,registration());
+ await call('report',other,{...report,prn:next.prn});
+ const duplicate={...approval,prn:next.prn,reportedAt:(await review(next.prn)).reported_at};
+ await call('organizer/review',dev,duplicate,409);
+ await call('organizer/review',dev,{...duplicate,decision:'check'});
+ assert.equal((await call('notifications',other,{}))[0].review,'check');
+ await call('report',other,{...report,prn:next.prn,transaction:'BANK-002'});
+ await call('organizer/review',owner,duplicate,409);
+ assert.equal((await review(next.prn)).status,'pending');
+});
+test('Mobile runner submits, organizer reviews by tier, and runner sees the approval and pass without email setup',async t=>{
+ const {call,get}=setup();
+ await call('organizer/qr',dev,receiver);
+ const order=await call('start',runner,registration());
+ const mobile=await view(t,get,runner,360,'#entries');
+ await mobile.click('.entry-row');
+ await mobile.fill('.report-box input','TXN12345');await mobile.click('.report-box .primary');
+ assert.match((await mobile.find('.report-box[role=status]')).textContent,/under review/);
+ const panel=await view(t,get,dev,1280,'#reviews');
+ await panel.find('.review-box');
+ await panel.click('[data-category="5"]');assert.equal(panel.d.querySelector('.review-box'),null);
+ await panel.click('[data-category="10"]');
+ assert.equal(panel.d.querySelector('.runner-filter [aria-pressed=true]').dataset.category,'10');
+ assert.match(panel.d.querySelector('.runner-category').textContent,/Rhino/);
+ await panel.click('.queue-summary');
+ assert.equal(panel.d.querySelector('.runner-filter [aria-pressed=true]').dataset.category,'10');
+ await panel.click('[data-category="all"]');
+ await panel.click('.review-box .outline');
+ await panel.fill('.review-box [name=amount]','1500');await panel.fill('.review-box [name=transaction]','TXN12345');
+ await panel.click('.review-box [name=verified]');await panel.click('.review-box [value=approve]');
+ assert.equal((await call('status',runner,{prn:order.prn})).status,'paid');
+ Object.defineProperty(mobile.d,'hidden',{value:false});
+ await mobile.click('dialog .x');
+ await mobile.find('.payment-alert');await mobile.click('.payment-alert button');
+ await mobile.click('.entry-row');assert.match((await mobile.find('.beacon')).textContent,/Payment verified/);
+});
+
+test('Super Admin adds a team without replacing the first admin and revokes each independently',async()=>{
+ const {call}=setup({CLUB_ADMIN_EMAIL:'owner@example.test'});
+ const action={email:'sam@example.test',action:'add',revision:0,confirm:true};
+ await call('account/admin',owner,action,403);
+ await call('account/admin',runner,action,403);
+ const team=await call('account/admin',dev,action);
+ assert.deepEqual(team,{email:'owner@example.test',additional:['sam@example.test'],revision:1});
+ for(const who of [owner,runner]){
+  const info=await call('event',who);
+  assert.equal(info.member.role,'admin');assert.ok(!info.member.admin);
+  await call('organizer/list',who,{});
+  await call('account/admin',who,{...action,action:'remove',revision:1},403);
+ }
+ await call('account/admin',dev,{...action,revision:1},400);
+ await call('account/admin',dev,{...action,email:'third@example.test'},409);
+ await call('account/admin',dev,{...assign,revision:1},400);
+ await call('account/admin',dev,{...action,action:'remove',revision:1,email:team.email});
+ await call('organizer/list',owner,{},403);
+ await call('organizer/list',runner,{});
+ await call('account/admin',dev,{...action,action:'remove',revision:2});
+ await call('organizer/list',runner,{},403);
+ assert.equal((await call('event',dev)).member.admin.email,'');
+});

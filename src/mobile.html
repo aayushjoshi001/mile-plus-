@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#181818">
+<title>Mobile preview | Mile Plus Run Club</title>
+<link rel="icon" href="/mile-plus.jpg" type="image/jpeg">
+<style>
+@font-face{font-family:Anton;src:url(/anton.woff2)}
+@font-face{font-family:DM;src:url(/sans.woff2);font-weight:100 1000}
+*{box-sizing:border-box}
+body{background:#efefee;color:#171717;font:16px/1.45 DM,Arial,sans-serif;display:grid;place-items:center;min-height:100dvh;margin:0;padding:20px}
+main{display:flex;align-items:center;justify-content:center;gap:clamp(32px,8vw,136px);width:100%}
+aside{width:310px;flex-shrink:0}
+h1{font:400 clamp(48px,5.8vw,76px)/1.06 Anton,sans-serif;letter-spacing:-.012em;margin:14px 0 32px;text-transform:uppercase}
+h1 span{color:#da1d29}
+small{font-size:.9rem;letter-spacing:.09em;text-transform:uppercase;font-weight:800}
+fieldset{border:0;margin:0 0 16px;padding:0}
+legend{font-weight:700;margin:0 0 10px;padding:0}
+.options,nav{display:flex;gap:7px}
+input{position:absolute;width:1px;height:1px;opacity:0}
+label,a{font-size:.9rem;font-weight:700;cursor:pointer;text-align:center;line-height:1.15;flex:1;padding:13px 2px;border-radius:36px;border:1px solid #17171744;text-decoration:none;color:inherit;white-space:nowrap}
+label:has(:checked),a:hover{background:#181818;color:#fff}
+label:has(:focus-visible),a:focus-visible{outline:3px solid #d61929;outline-offset:2px}
+nav{margin-top:24px}
+nav a{background:white;border:0}
+p{color:#606060;font-size:.9rem;margin-top:24px}
+.device{--width:390px;--height:844px;box-sizing:content-box;background:#161616;border-radius:42px;padding:10px;width:min(var(--width),calc(100vw - 60px));box-shadow:0 20px 48px #0002,0 0 0 2px #484848}
+main:has(#compact:checked) .device{--width:360px;--height:800px}
+main:has(#plus:checked) .device{--width:430px;--height:932px}
+iframe{width:100%;display:block;border:0;height:min(var(--height),calc(100dvh - 64px));background:#fff;border-radius:32px}
+@media(max-width:830px){
+ body{padding:0;display:block}
+ main{flex-direction:column;gap:12px;padding:15px 0}
+ aside{width:min(94%,430px)}
+ h1,p,small,legend{display:none}
+ fieldset,nav{margin:0}
+ nav{margin-top:9px}
+ label,a{padding:9px 4px}
+ .device{width:min(var(--width),calc(100vw - 28px));padding:5px;border-radius:26px}
+ iframe{height:min(var(--height),calc(100dvh - 135px));border-radius:21px}
+}
+@media(max-width:475px){
+ main{gap:9px;padding:9px 0 0}
+ fieldset{display:none}
+ nav{margin:0}
+ .device{box-shadow:none;width:100%;padding:0;border-radius:0}
+ iframe{height:calc(100dvh - 55px);border-radius:0}
+}
+</style>
+</head>
+<body>
+<main>
+ <aside>
+  <small>Mile Plus Run Club</small><h1>Mobile<br><span>preview</span></h1>
+  <fieldset><legend>Screen width</legend><div class="options">
+   <label><input name="size" type="radio" id="compact">360 px</label>
+   <label><input name="size" type="radio" checked id="standard">390 px</label>
+   <label><input name="size" type="radio" id="plus">430 px</label>
+  </div></fieldset>
+  <nav aria-label="Preview section">
+   <a href="/?phone=home" target="club">Home</a>
+   <a href="/?phone=albums#albums" target="club">Albums</a>
+   <a href="/?phone=46#album-46" target="club">Vol. 46</a>
+   <a href="/?phone=profile#profile" target="club">Profile</a>
+  </nav>
+  <p>Scroll inside the phone to explore the site. Registration and organizer controls use the live site.</p>
+ </aside>
+ <div class="device"><iframe title="Mile Plus mobile website" src="/?phone=home" name="club"></iframe></div>
+</main>
+</body></html>

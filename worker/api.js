@@ -1,0 +1,174 @@
+import {imageId,uploadArt,readArt,knownArt} from './art.js';
+import {report,reviewAction,runnerMail,validEmail} from './reviews.js';
+import {runnerIdentity,authSettings,configureAuth} from './supabase.js';
+import {identity,memberView,accountAPI} from './accounts.js';
+import {albumAPI} from './albums.js';
+import { defaults, isOpen, races, categories } from '../src/event.js';
+import { hash, hex } from './payment.js';
+
+import {checkoutMode, getProfile, publicConfig, setProfile} from './personal.js';
+
+const reply=(object,status=200)=>Response.json(object,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+const fail=(message,status=400)=>reply({error:message},status);
+const str=v=>typeof v==='string'?v.trim():'';
+const query=(db,s,...args)=>args.length?db.prepare(s).bind(...args):db.prepare(s);
+const get=(db,s,...args)=>query(db,s,...args).first();
+const mutate=(db,s,...args)=>query(db,s,...args).run();
+async function settings(db){
+  const row=await get(db,'SELECT config FROM race_settings WHERE id=1');
+  return row?JSON.parse(row.config):defaults;
+}
+function parseSettings(data){
+  const {date,open,fees,times}=data;
+  const list=categories(data);
+  if(!Array.isArray(list)||!list.length||list.length>40)return null;
+  const normalized=[];
+  for(const r of list){
+    if(!r||typeof r.id!=='string'||!/^(5|10|21|[a-f0-9]{32})$/.test(r.id)||
+       !str(r.name)||r.name.length>40||!races.some(a=>a.km===r.artwork)||
+       !(r.km===null||Number.isFinite(r.km)&&r.km>0&&r.km<=9999&&Math.abs(r.km*1000-Math.round(r.km*1000))<1e-6)||
+       str(r.description).length>300||str(r.includes).length>400||
+       normalized.some(c=>c.id===r.id||c.km===r.km&&c.name.toLowerCase()===str(r.name).toLowerCase()))return null;
+    if((r.cover&&!imageId(r.cover))||(r.beaconImage&&!imageId(r.beaconImage)))return null;
+    normalized.push({...(r.cover?{cover:r.cover}:{}),...(r.beaconImage?{beaconImage:r.beaconImage}:{}),id:r.id,km:r.km,name:str(r.name),artwork:r.artwork,description:str(r.description),includes:str(r.includes)});
+  }
+  const title=str(data.title),subtitle=str(data.subtitle),venue=str(data.venue);
+  if (!title || title.length>15 || !subtitle || subtitle.length>15 || !venue || venue.length>56 ||
+      !/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date ||
+      typeof open!=='boolean' || !Array.isArray(fees) || fees.length!==list.length || (!data.categories&&new Set(fees).size!==list.length) ||
+      !fees.every(v=>Number.isSafeInteger(v)&&v>0&&v<=999999) ||
+      !Array.isArray(times) || times.length!==list.length || !times.every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v))) return null;
+  return {date,open,fees,times,categories:normalized,title,subtitle,venue,pickup:str(data.pickup).slice(0,120)};
+}
+function entryView(row,profile=null){
+  const {prn,mode,name,distance,fee,status,paid_at,trace,beacon,review,channel}=row;
+  const current=channel==='personal'&&profile?.account_key===row.merchant;
+  // Historical passes remain readable. Old gateway orders never initiate a payment.
+  return {beacon_image:row.beacon_image,artwork:row.artwork,category_id:row.category_id,category_name:row.category_name,category_time:row.category_time,category_description:row.category_description,category_includes:row.category_includes,prn,mode,name,distance,fee,status,paid_at,trace,beacon,review,channel,
+    payee:current?profile.payee:null,
+    qr:current&&profile.enabled&&status==='pending'&&!review?profile.payload:null};
+}
+async function rateLimit(request,db){
+  const period=10*60*1000;
+  const key = await hash((request.headers.get('cf-connecting-ip')||'shared')+':'+Math.floor(Date.now()/period));
+  await mutate(db,'DELETE FROM attempts WHERE expires < ?', Date.now());
+  const row=await get(db,'INSERT INTO attempts VALUES (?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count',key,Date.now()+period);
+  return row.count>40;
+}
+async function start(request,env,config,body,access,ownerId){
+  const db=env.DB, profile=await getProfile(db), current=checkoutMode(profile);
+  if(current==='offline')return fail('Payments are unavailable. Please check back later.',503);
+  const existing=await get(db,'SELECT * FROM entries WHERE access_hash=?', access);
+  if(existing)return existing.owner_id===ownerId?reply(entryView(existing,profile)):fail('Entry not found.',404);
+  if (!isOpen(config))return fail('Registration is closed.',409);
+  const name=str(body.name),phone=str(body.phone).replace(/[\s-]/g,'').replace(/^(\+?977)(?=9\d{9}$)/,''),email=str(body.email);
+  const list=categories(config);
+  const index=list.findIndex(r=>r.id===(body.categoryId??String(body.distance))&&r.km===body.distance);
+  const category=list[index];
+  if(index<0&&body.categoryId)return fail('This category changed. Refresh to see current options.',409);
+  if(category&&body.categoryId&&body.categoryVersion!==undefined&&body.categoryVersion!==JSON.stringify([category,config.times[index]]))return fail('Category details changed. Refresh before registering.',409);
+  if(index<0 || name.length<2 || name.length>80 || !/\p{L}/u.test(name) || !/^9[678]\d{8}$/.test(phone) ||
+    email.length>128 || (email && !validEmail(email)))return fail('Check your name, Nepal mobile number and email address.');
+  if(!email&&await runnerMail(env))return fail('Enter your email to receive the registration decision.');
+  const fee=config.fees[index];
+  if(body.fee!==fee||body.mode!==current)return fail('The price or payment mode changed. Refresh this page to see the current options.',409);
+  if(await rateLimit(request,db))return fail('Too many registrations. Wait a few minutes before trying again.',429);
+  const prn='MP'+hex(crypto.getRandomValues(new Uint8Array(5))).toUpperCase();
+  await mutate(db,`INSERT INTO entries (prn,access_hash,mode,merchant,name,email,phone,distance,fee,created_at,channel,owner_id,artwork,category_id,category_name,category_time,category_description,category_includes,beacon_image,beacon)
+    VALUES (?,?,'live',?,?,?,?,?,?,?,'personal',?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(beacon),0)+1 FROM entries)) ON CONFLICT(access_hash) DO NOTHING`,
+    prn,access,profile.account_key,name,email,phone,body.distance,fee,Date.now(),ownerId,category.artwork,category.id,category.name,config.times[index],category.description,category.includes,category.beaconImage||null);
+  const row=await get(db,'SELECT * FROM entries WHERE access_hash=?',access);
+  return row.owner_id===ownerId?reply(entryView(row,profile)):fail('Entry not found.',404);
+
+}
+export async function api(request,ownerEnv,ctx){
+  const path=new URL(request.url).pathname;
+  if(request.method!=='GET'){
+    const origin=request.headers.get('origin');
+    const site=request.headers.get('sec-fetch-site');
+    if((site&&site!=='same-origin'&&site!=='none')||(origin&&origin!==new URL(request.url).origin))return fail('Unsupported request.',403);
+  }
+  if(request.method==='GET'&&path.startsWith('/api/albums'))return albumAPI(request,ownerEnv,path,false);
+  if(request.method==='GET'&&path.startsWith('/api/art/'))return readArt(ownerEnv,path.slice(9));
+  const bearer=request.headers.get('x-runner-token');
+  const user=bearer!==null?await runnerIdentity(ownerEnv,bearer):await identity(request,ownerEnv);
+  if(bearer!==null&&!user)return fail('Your runner session expired. Sign in again.',401);
+  const organizer=user?.role==='super_admin'||user?.role==='admin';
+  if(path==='/api/art'&&request.method==='POST')return organizer?uploadArt(request,ownerEnv):fail('Admin access required.',403);
+  if(path==='/api/albums'||path.startsWith('/api/albums/'))return albumAPI(request,ownerEnv,path,organizer);
+  const db=ownerEnv.DB;
+  const configReply=async(env,event)=>reply({...publicConfig(env,event,organizer,isOpen(event),await getProfile(db),await memberView(db,user)),emailRequired:await runnerMail(ownerEnv),runnerAuth:await authSettings(ownerEnv)});
+  if(request.method==='GET' && path==='/api/event'){
+    return configReply(ownerEnv,await settings(db));
+  }
+  if(request.method!=='POST' || request.headers.get('content-type')?.split(';')[0]!=='application/json')return fail('Unsupported request.',403);
+  const limit=organizer&&path==='/api/organizer/save'?131072:4096;
+  if(Number(request.headers.get('content-length'))>limit)return fail('Request too large.',413);
+  const raw=await request.text();
+  if(raw.length>limit)return fail('Request too large.',413);
+  let body;
+  try{body=JSON.parse(raw)}catch{}
+  if(!body || typeof body!=='object')return fail('Invalid registration.');
+  if(path==='/api/account/supabase'){
+    if(user?.role!=='super_admin')return fail('Super Admin required.',403);
+    const settings=await configureAuth(ownerEnv,body);
+    return settings?reply({connected:true}):fail('Check the URL, publishable key, and that signups, Google and email are enabled. A connected project cannot be replaced here.');
+  }
+  if(path==='/api/notifications'){
+    const sql="SELECT prn,distance,category_name,review,reviewed_at FROM entries WHERE review IN ('approved','check') AND ";
+    const end=' ORDER BY reviewed_at DESC LIMIT 20';
+    if(user)return reply((await query(db,sql+'owner_id=?'+end,user.id).all()).results);
+    if(!Array.isArray(body.tokens)||!body.tokens.length||body.tokens.length>30||!body.tokens.every(t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t)))return fail('Missing entry keys.');
+    const hashes=await Promise.all(body.tokens.map(hash));
+    return reply((await query(db,sql+'owner_id IS NULL AND access_hash IN ('+hashes.map(()=>'?').join(',')+')'+end,...hashes).all()).results);
+  }
+  if(path.startsWith('/api/account/'))return accountAPI(path,ownerEnv,user,body);
+  const env=ownerEnv;
+  if(path.startsWith('/api/organizer/')){
+    if(!organizer)return fail('Sign in with the organizer account.',403);
+    const action=path.slice('/api/organizer/'.length);
+    if(['mail','review','retry'].includes(action)){
+      if(action==='mail'&&body.action==='connect'&&await rateLimit(request,db))return fail('Too many requests.',429);
+      return reviewAction(ownerEnv,user,action,body,ctx);
+    }
+    if(path==='/api/organizer/qr'){
+      if(!await setProfile(db,body))return fail('Verify the QR, account name and confirmation. Refresh if settings have changed.');
+      const event=await settings(db);
+      return configReply(env,event);
+    }
+    if(path==='/api/organizer/save'){
+      const event=parseSettings(body);
+      if(!event)return fail('Check your event details. Give each category a unique name and distance combination, a positive whole-rupee fee and a start time.');
+      const previous=await settings(db);
+      event.categoryColors={...previous.categoryColors};
+      for(const {id} of event.categories){
+        const color=body.categoryColors?.[id];
+        if(color===undefined)continue;
+        if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))return fail('Select a valid category color.');
+        event.categoryColors[id]=color.toLowerCase();
+      }
+      if(!await knownArt(db,event.categories))return fail('Upload the selected images again.');
+      await mutate(db,'INSERT INTO race_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config',JSON.stringify(event));
+      return configReply(env,event);
+    }
+    if(path==='/api/organizer/list'){
+      const rows=await query(db,'SELECT prn,beacon,name,phone,email,distance,category_id,category_name,category_time,category_description,category_includes,fee,mode,status,created_at,paid_at,trace,review,reported_trace,reported_at,reviewed_at,notice_state FROM entries ORDER BY created_at DESC,prn LIMIT 250 OFFSET ?',Number.isSafeInteger(body.offset)&&body.offset>=0?body.offset:0).all();
+      return reply(rows.results);
+    }
+    return fail('Unknown action.',404);
+  }
+  let row;
+  if(path!=='/api/start'&&typeof body.prn==='string'){
+    if(!user)return fail('Sign in to view this entry.',401);
+    row=await get(db,'SELECT * FROM entries WHERE prn=? AND owner_id=?',body.prn,user.id);
+  }else{
+    if(typeof body.token!=='string'||!/^[a-f0-9]{64}$/.test(body.token))return fail('Invalid entry key.',400);
+    const access=await hash(body.token);
+    if(path==='/api/start')return start(request,env,await settings(db),body,access,user?.id??null);
+    row=await get(db,'SELECT * FROM entries WHERE access_hash=?',access);
+  }
+  if(!row||(row.owner_id!==null&&row.owner_id!==user?.id))return fail('Entry not found.',404);
+  if(path==='/api/report')return report(ownerEnv,row,body,ctx);
+  if(path==='/api/status')return reply(entryView(row,await getProfile(db)));
+  return fail('Unknown action.',404);
+}
