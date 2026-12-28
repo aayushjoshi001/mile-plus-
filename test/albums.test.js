@@ -41,7 +41,7 @@ async function browser(t,reduced=false){
  w.eval(await (await get('/app.js')).text());
  for(let n=0;n<100&&!d.querySelector('footer button');n++)await delay(10);
  const click=async sel=>{const el=d.querySelector(sel);assert.ok(el,sel);el.click();await delay(21)};
- const select=async(sel,value)=>{const el=d.querySelector(sel);el.value=value;el.dispatchEvent(new w.Event('change',{bubbles:true}));await delay(20)};
+ const select=async(sel,value)=>{const el=d.querySelector(sel);if(el.tagName==='BUTTON'){el.click();await delay(20);d.querySelector('[role=listbox] [data-value="'+value+'"]').click();await delay(20);return}el.value=value;el.dispatchEvent(new w.Event('change',{bubbles:true}));await delay(20)};
  return {timers,d,w,get,click,select};
 }
 test('Six-second banner timer loops, pauses and stops for an open dialog. Only five partner marks are announced.',async t=>{

@@ -453,7 +453,7 @@ test('Mobile runner submits, organizer reviews by tier, and runner sees the appr
  await call('organizer/qr',dev,receiver);
  const order=await call('start',runner,registration());
  const mobile=await view(t,get,runner,360,'#entries');
- await mobile.click('.entry-row');
+ await mobile.click('.ticket-card');
  await mobile.fill('.report-box [name=remark]','MP remark');await mobile.fill('.report-box [name=transaction]','TXN12345');await mobile.click('.report-box .primary');
  assert.match((await mobile.find('.report-box[role=status]')).textContent,/under review/);
  const panel=await view(t,get,dev,1280,'#reviews');
@@ -471,7 +471,7 @@ test('Mobile runner submits, organizer reviews by tier, and runner sees the appr
  Object.defineProperty(mobile.d,'hidden',{value:false});
  await mobile.click('dialog .x');
  await mobile.find('.payment-alert');await mobile.click('.payment-alert button');
- await mobile.click('.entry-row');assert.match((await mobile.find('.beacon')).textContent,/Payment verified/);
+ await mobile.click('.ticket-card');assert.match((await mobile.find('.beacon')).textContent,/Payment verified/);
 });
 
 test('Super Admin adds a team without replacing the first admin and revokes each independently',async()=>{

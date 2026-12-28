@@ -16,7 +16,7 @@ export function ReportPayment({entry,access,request,refresh}){
    setSent(true);await refresh();
   }catch(ex){setError(ex.message)}finally{setBusy(false)}
  }
- if(sent||entry.review==='waiting')return <div className="report-box" role="status"><Clock3/><h3>Payment under review</h3><p>Your request is in the admin queue. An admin will check your {entryLabel(entry)} payment of {money(entry.fee)}. You can close this screen and check My entry later.</p><b>Keep your receipt. Please don’t pay again.</b></div>
+ if(sent||entry.review==='waiting')return <div className="report-box" role="status"><Clock3/><h3>Payment under review</h3><p>Your request is in the admin queue. An admin will check your {entryLabel(entry)} payment of {money(entry.fee)}. You can close this screen and check My ticket later.</p><b>Keep your receipt. Please don’t pay again.</b></div>
  return <form className="report-box" onSubmit={report}>
   {entry.review==='check'?<p role="alert" className="error">The club couldn’t match your payment. Check the ID on your receipt or contact the organizer. Don’t pay again.</p>:<h3>Already paid?</h3>}
   <label>Remark you typed in the payment<input name="remark" required autoComplete="off" placeholder={entry.prn} maxLength={80}/></label>
@@ -128,5 +128,5 @@ export function Notifications({request,member,keys,entries,paused}){
  },[paused,member]);
  if(!notice||paused)return null;
  function dismiss(){try{localStorage.setItem('mp-seen-'+notice.prn,String(notice.reviewed_at))}catch{}set(null)}
- return <div className="payment-alert" role="status"><Bell size={20}/><button onClick={()=>{dismiss();entries()}}>{entryLabel(notice)} · {notice.review==='approved'?'Registration approved! View pass':'Check your transaction ID in My entry'}</button><button aria-label="Dismiss notification" onClick={dismiss}>×</button></div>
+ return <div className="payment-alert" role="status"><Bell size={20}/><button onClick={()=>{dismiss();entries()}}>{entryLabel(notice)} · {notice.review==='approved'?'Registration approved! View pass':'Check your transaction ID in My ticket'}</button><button aria-label="Dismiss notification" onClick={dismiss}>×</button></div>
 }

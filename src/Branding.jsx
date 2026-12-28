@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react';
 import {Check,ImagePlus,Plus,Trash2,ArrowLeft,ArrowRight,Lock} from 'lucide-react';
-import {defaultPrizes,themes} from './event.js';
+import {defaultHero,defaultPrizes,defaultWelcome,themes} from './event.js';
 import {runnerHeaders} from './RunnerAuth.jsx';
 
 export const MAX_BANNERS=6,MAX_PARTNERS=12;
@@ -38,10 +38,12 @@ export function Branding({event,request,update,role}){
  const saved=event.brand||{};
  const [banners,setBanners]=useState(saved.banners||[]),[partners,setPartners]=useState(saved.partners||[]);
  const [prizes,setPrizes]=useState(saved.prizes||defaultPrizes),[showPrizes,setShowPrizes]=useState(saved.showPrizes===true);
+ const [hero,setHero]=useState({...defaultHero,...saved.hero});
+ const [welcome,setWelcome]=useState({...defaultWelcome,...saved.welcome});
  const theme=themes.some(t=>t.id===event.theme)?event.theme:'normal',superAdmin=role==='super_admin';
  const [name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[msg,setMsg]=useState('');
  const bannerInput=useRef(null),logoInput=useRef(null);
- const dirty=JSON.stringify([banners,partners,prizes,showPrizes])!==JSON.stringify([saved.banners||[],saved.partners||[],saved.prizes||defaultPrizes,saved.showPrizes===true]);
+ const dirty=JSON.stringify([banners,partners,prizes,showPrizes,welcome,hero])!==JSON.stringify([saved.banners||[],saved.partners||[],saved.prizes||defaultPrizes,saved.showPrizes===true,{...defaultWelcome,...saved.welcome},{...defaultHero,...saved.hero}]);
  const chooseTheme=value=>run(async()=>{update(await request('organizer/theme',{theme:value}));setMsg((themes.find(t=>t.id===value)?.name||'The')+' theme is live for every visitor.')});
  async function run(fn){
   if(busy)return;setBusy(true);setError('');setMsg('');
@@ -66,7 +68,7 @@ export function Branding({event,request,update,role}){
  };
  function save(){
   run(async()=>{
-   const data=await request('organizer/brand',{banners,partners,prizes,showPrizes});
+   const data=await request('organizer/brand',{banners,partners,prizes,showPrizes,welcome,hero});
    update(data);setMsg('Saved. Runners now see these images and logos everywhere.');
   });
  }
@@ -78,6 +80,17 @@ export function Branding({event,request,update,role}){
     {themes.map(t=><button type="button" key={t.id} role="radio" aria-checked={theme===t.id} className={'theme-card '+t.id} disabled={busy||!superAdmin||theme===t.id} onClick={()=>chooseTheme(t.id)}>
      <span className="theme-swatch" aria-hidden="true">{t.colors.map((c,i)=><i key={i} style={{background:c}}/>)}</span><b>{t.name}{theme===t.id&&<em>Live now</em>}</b><small>{t.note}</small>{!superAdmin&&<Lock size={15} className="theme-lock"/>}
     </button>)}
+   </div>
+  </section>
+  <section>
+   <h3>Top banner text</h3>
+   <p className="small muted">The words on the home page banner. Leave a box empty to use the standard wording. The date and place come from Event &amp; fees.</p>
+   <div className="hero-edit">
+    <label>Headline, line 1<input value={hero.line1} maxLength={40} placeholder={event.title} onChange={e=>setHero({...hero,line1:e.target.value})}/></label>
+    <label>Headline, line 2 <small>(gold)</small><input value={hero.line2} maxLength={40} placeholder={event.subtitle} onChange={e=>setHero({...hero,line2:e.target.value})}/></label>
+    <label>Seal caption <small>(Celebration theme)</small><input value={hero.badge} maxLength={20} placeholder="Anniversary" onChange={e=>setHero({...hero,badge:e.target.value})}/></label>
+    <label>Register button<input value={hero.register} maxLength={24} placeholder="Register now" onChange={e=>setHero({...hero,register:e.target.value})}/></label>
+    <label>Reel button<input value={hero.reel} maxLength={24} placeholder="Watch reel" onChange={e=>setHero({...hero,reel:e.target.value})}/></label>
    </div>
   </section>
   <section>
@@ -126,6 +139,17 @@ export function Branding({event,request,update,role}){
     </div>)}
    </div>
    <label className="toggle"><input type="checkbox" checked={showPrizes} onChange={e=>setShowPrizes(e.target.checked)}/>Show the Podium prizes section on the home page</label>
+  </section>
+  <section>
+   <h3>Instagram welcome</h3>
+   <p className="small muted">The full-screen greeting with the logo and poppers that visitors from Instagram see once. It only appears on the Celebration theme. Leave the heading empty to use “Happy 1st Anniversary!” from the event title.</p>
+   <div className="welcome-edit">
+    <label>Heading <small>(optional)</small><input value={welcome.heading} maxLength={40} placeholder="Happy 1st Anniversary!" onChange={e=>setWelcome({...welcome,heading:e.target.value})}/></label>
+    <label>Message<textarea rows={3} value={welcome.message} maxLength={240} required onChange={e=>setWelcome({...welcome,message:e.target.value})}/></label>
+    <label>Button label<input value={welcome.button} maxLength={24} required onChange={e=>setWelcome({...welcome,button:e.target.value})}/></label>
+   </div>
+   <label className="toggle"><input type="checkbox" checked={welcome.enabled!==false} onChange={e=>setWelcome({...welcome,enabled:e.target.checked})}/>Show the welcome to visitors from Instagram</label>
+   <a className="text-link" href="/?welcome=1" target="_blank" rel="noopener noreferrer">Preview the welcome in a new tab</a>
   </section>
   {error&&<p role="alert" className="error">{error}</p>}
   {msg&&<p role="status" className="notice">{msg}</p>}

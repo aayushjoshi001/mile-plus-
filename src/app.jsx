@@ -7,13 +7,14 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import QRCode from 'qrcode';
 import {Albums,AlbumDetails,AlbumManager,volumeInfo,presentVolume} from './Albums.jsx';
+import {archive} from './archive.js';
 import {Partners,BannerImages,BannerControls,useSlideshow,setBrand} from './Movement.jsx';
 import {Branding} from './Branding.jsx';
 import {ConfettiRain,Prizes,PopperBurst,Welcome} from './Celebrate.jsx';
 import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
-  ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck} from 'lucide-react';
+  ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck, Compass, ChevronDown, Clapperboard, TriangleAlert, Wallet} from 'lucide-react';
 import {artUrl,defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
 
 const $=document.getElementById('app');
@@ -166,7 +167,7 @@ function Registration({config,initial,showEntry}){
   <label>Full name<input required minLength={2} maxLength={80} name="name" defaultValue={member?.name} placeholder="Runner’s full name" autoComplete="name"/></label>
   <label>Mobile number<div className="phone"><span>+977</span><input type="tel" inputMode="tel" name="phone" defaultValue={member?.phone} required maxLength={10} pattern="9[678][0-9]{8}" title="Enter your 10-digit Nepal mobile number" placeholder="98XXXXXXXX" autoComplete="tel-national"/></div></label>
   <label>Email address {!config.emailRequired&&<small>(optional)</small>}<input required={!!config.emailRequired} type="email" name="email" defaultValue={member?.email?.slice(0,128)} placeholder="you@example.com" autoComplete="email" maxLength={128}/></label>
-  <p className="muted small">{config.emailRequired?'We’ll email you after the club reviews your payment. You can also check My entry.':'Check My entry for the club’s decision after payment.'}</p>
+  <p className="muted small">{config.emailRequired?'We’ll email you after the club reviews your payment. You can also check My ticket.':'Check My ticket for the club’s decision after payment.'}</p>
   {mode==='offline'?<p className="demo">The club has paused payments. Please check back later.</p>:<p className="small muted">Pay by QR and confirm your payment. Your place is reserved only after the admin approves it.</p>}
   <ErrorText text={error}/>
   <button disabled={busy || mode==='offline'} className="button full primary">{busy?<Spinner/>:<QrCode size={19}/>} {busy?'Preparing QR…':'Proceed to payment · '+money(event.fees[chosen])}</button>
@@ -183,6 +184,27 @@ function Share({event,volume}){
   try{await navigator.clipboard.writeText(url);setCopied(true);setTimeout(()=>setCopied(false),2800)}catch{window.prompt(volume?'Copy album link':'Copy event link',url)}
  };
  return <div className="share"><button className="share-btn" title={label} aria-label={label} onClick={share}>{copied?<Check/>:<Share2/>}</button>{copied&&<span role="status">Link copied</span>}</div>
+}
+function ticketStatus(e){
+ if(e.status!=='pending')return e.mode==='live'?{key:'approved',label:'Approved',hint:'You are in. Open your pass for race day.',step:3}:{key:'test',label:'Test ticket',hint:'A practice ticket. It is not valid for the race.',step:3};
+ if(e.review==='waiting')return {key:'review',label:'Under review',hint:'The club is checking your payment. The decision will show here.',step:2};
+ if(e.review==='check')return {key:'check',label:'Action needed',hint:'Check your transaction ID and send it again.',step:2};
+ if(e.expires<Date.now())return {key:'expired',label:'Payment not confirmed',hint:'Open it to check the payment, or pay again.',step:1};
+ return {key:'pending',label:'Awaiting payment',hint:'Scan the QR and pay to hold your spot.',step:1};
+}
+const statusIcon={approved:BadgeCheck,test:BadgeCheck,review:Clock3,check:TriangleAlert,expired:TriangleAlert,pending:Wallet};
+function StatusBadge({entry}){
+ const s=ticketStatus(entry),Icon=statusIcon[s.key];
+ return <em className={'status-badge st-'+s.key}><Icon size={15}/>{s.label}</em>
+}
+function TicketSummary({entry,event}){
+ const s=ticketStatus(entry),steps=['Registered','Payment review','Approved'];
+ const rows=[['Runner',entry.name],['Category',entryLabel(entry)],['Entry fee',money(entry.fee)],['Race day',prettyDate(event.date,true)+' · '+time(entry.category_time||event.times[0])],['Venue',event.venue],['Reference',entry.prn],...(entry.beacon?[['Beacon','#'+String(entry.beacon).padStart(3,'0')]]:[])];
+ return <div className={'ticket-summary st-'+s.key}>
+  <div className="ticket-top"><StatusBadge entry={entry}/><p>{s.hint}</p></div>
+  <ol className="ticket-steps" aria-label="Ticket progress">{steps.map((t,i)=><li key={t} className={i+1<s.step||s.step===3?'done':i+1===s.step?'now':''}><i>{i+1<s.step||s.step===3?<Check size={13}/>:i+1}</i>{t}</li>)}</ol>
+  <dl className="ticket-facts">{rows.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+ </div>
 }
 function Checkout({initial,access,event,onClose}){
  const [entry,setEntry]=useState(initial),[qr,setQr]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -207,17 +229,18 @@ function Checkout({initial,access,event,onClose}){
    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
  },[pending,access,personal]);
  useEffect(()=>{
-  if(entry.qr)QRCode.toDataURL(entry.qr,{width:660,margin:4,errorCorrectionLevel:'M'}).then(setQr).catch(()=>setError('Unable to display the QR. Open My entry and retry.'));
+  if(entry.qr)QRCode.toDataURL(entry.qr,{width:660,margin:4,errorCorrectionLevel:'M'}).then(setQr).catch(()=>setError('Unable to display the QR. Open My ticket and retry.'));
  },[entry.qr]);
  const date=prettyDate(event.date,true);
- return <Modal title={pending?(entry.review?'Payment review':'Fonepay QR'):mode==='live'?'Entry approved':'Test entry complete'} onClose={onClose}>
+ return <Modal title={pending?(entry.review?'Your ticket · payment review':'Your ticket · payment'):mode==='live'?'Your ticket':'Test ticket'} onClose={onClose}>
    <div className="checkout">
+    <TicketSummary entry={entry} event={event}/>
     {pending?<><div className="pay-amount"><strong>{money(fee)}</strong><span>{entryLabel(entry)} · {name}</span></div>
       {personal?<PersonalCheckout entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<p className="demo">This old checkout is closed. If you already paid, contact the club with this reference before paying again.</p>}
       <ErrorText text={error}/>
       {entry.beacon&&<div className={'reserved tier-'+entry.artwork}>{entry.beacon_image?<img className="reserved-art" src={"/api/art/"+entry.beacon_image} alt=""/>:<Animal km={entry.artwork}/>}<span>{entry.category_name} · Beacon #{String(entry.beacon).padStart(4,'0')}<small>Reserved until admin approval</small></span></div>}
       <div className="reference">Reference · {prn}</div>
-      <p className="muted small">{access.prn?'Sign in to reopen My entry on any device.':'You can return through My entry on this device.'}</p>
+      <p className="muted small">{access.prn?'Sign in to reopen My ticket on any device.':'You can return through My ticket on this device.'}</p>
       </>:<>
       <Beacon entry={entry} event={event} date={date} start={time(entry.category_time||event.times[0])} money={money}/>
       <p className="small muted">{mode==='live'?'Keep your entry pass for race day.':'This test pass is not valid for race entry.'}</p>
@@ -260,7 +283,11 @@ function MyEntries({showEntry,register,open,member}){
   document.addEventListener('visibilitychange',resume);
   return ()=>{clearTimeout(id);document.removeEventListener('visibilitychange',resume)};
  },[underReview,busy,list]);
- return <>{!list?!error&&<Spinner/>:list.length?<><p className="muted">{member?'Entries saved to your profile':'Entries saved on this device'}</p>{list.map(({access,entry:e})=><button disabled={busy} key={e.prn} className="entry-row" onClick={()=>select(access,e)}><span><b>{e.name} · {entryLabel(e)}</b><small>{money(e.fee)} · {e.mode==='live'?'': 'Test · '}{e.status==='pending'?(e.review==='waiting'?'Under review':e.review==='check'?'Check transaction ID':e.expires<Date.now()?'Check payment':'Payment pending'):e.mode==='live'?'Approved':'Completed'}</small></span><ChevronRight/></button>)}</>:!error&&<div className="empty"><Ticket size={44}/><h3>No entries yet</h3><p>{member?'Your registrations, payment status and race passes will appear here.':'Once you register, you can find your payment QR and entry pass here on this device.'}</p></div>}
+ return <>{!list?!error&&<Spinner/>:list.length?<><p className="muted">{member?'Tickets saved to your profile. Tap one to see its details.':'Tickets saved on this device. Tap one to see its details.'}</p>{list.map(({access,entry:e})=>{const st=ticketStatus(e);return <button disabled={busy} key={e.prn} className={'ticket-card st-'+st.key} onClick={()=>select(access,e)}>
+   <span className="ticket-stub"><b>{e.distance?e.distance+'K':(e.category_name||'?').slice(0,1)}</b><small>{e.mode==='live'?'Ticket':'Test'}</small></span>
+   <span className="ticket-main"><b>{e.name}</b><small>{entryLabel(e)}</small><StatusBadge entry={e}/><span className="ticket-hint">{st.hint}</span></span>
+   <span className="ticket-side"><b>{money(e.fee)}</b><ChevronRight/></span>
+  </button>})}</>:!error&&<div className="empty"><Ticket size={44}/><h3>No tickets yet</h3><p>{member?'Your registrations, payment status and race passes will appear here.':'Once you register, you can find your payment QR and entry pass here on this device.'}</p></div>}
  {error&&<><ErrorText text={error}/><button className="button outline" onClick={load}>Retry</button></>}
  {open&&<button className="button primary full" onClick={register}>{list?.length?'Register another runner':'Register now'}</button>}</>
 }
@@ -345,13 +372,44 @@ function Faq({config}){
  const items=[
  ['How do I register?', 'Choose a category, enter the runner’s details, then proceed to the payment QR. Register each runner separately.'],
  ['How do I pay with Fonepay?', 'Scan the club QR, check the recipient and pay the exact fee. Put the registration code in the payment remarks, then return here and press Confirm payment & register.'],
- ['What if I paid but my entry is still pending?', 'An admin checks every payment manually. Open My entry on the same account or browser to see the decision. Keep your receipt and do not pay again.'],
- ['Where do I find my entry pass?', 'Sign in and open My entry on any device. For guest entries, use the original browser. You can link older entries from your profile using the phone number you registered with. After approval, print or save your pass as a PDF.'],
+ ['What if I paid but my entry is still pending?', 'An admin checks every payment manually. Open My ticket on the same account or browser to see the decision. Keep your receipt and do not pay again.'],
+ ['Where do I find my ticket?', 'Sign in and open My ticket on any device. For guest entries, use the original browser. You can link older entries from your profile using the phone number you registered with. After approval, print or save your pass as a PDF.'],
  ['Where does the race start?', event.venue==='Chitwan, Nepal'?'The run will take place in Chitwan, Nepal. The exact meeting point is still to be announced. Check Race day for your start time.':'All categories start at '+event.venue+'. Check Race day for your start time and arrive 30 minutes early.']
  ];
  return <section className="wrap info-grid faq" id="faq"><h2>FAQs</h2><div>{items.map(([q,a])=><details key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div></section>
 }
-function Header({entries,member,profile,loaded,showPrizes}){
+function Explore({albums,openAlbum,film,close}){
+ const [open,setOpen]=useState(false),box=useRef(null);
+ useEffect(()=>{
+  if(!open)return;
+  const away=e=>{if(!box.current?.contains(e.target))setOpen(false)},esc=e=>{if(e.key==='Escape')setOpen(false)};
+  document.addEventListener('pointerdown',away);document.addEventListener('keydown',esc);
+  return()=>{document.removeEventListener('pointerdown',away);document.removeEventListener('keydown',esc)};
+ },[open]);
+ const last=presentVolume(albums);
+ const has=n=>archive[n]||albums[n]?.photos?.length||albums[n]?.link;
+ const volumes=Array.from({length:last},(_,i)=>last-i).filter(has).slice(0,6);
+ const reels=Object.keys(archive).filter(n=>archive[n].type==='Recap reel'||archive[n].recap).length;
+ const go=fn=>()=>{setOpen(false);close();fn()};
+ return <div className={'explore'+(open?' open':'')} ref={box}>
+  <button type="button" className="explore-btn" aria-expanded={open} aria-haspopup="true" onClick={()=>setOpen(!open)}><Compass size={17}/>Explore<ChevronDown size={16}/></button>
+  {open&&<div className="explore-menu" role="menu">
+   <div className="explore-col"><b>Jump to</b>
+    {[['distances','Categories'],['prizes','Podium prizes'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']].map(([id,t])=><a key={id} role="menuitem" href={'#'+id} onClick={go(()=>{})}>{t}</a>)}
+   </div>
+   <div className="explore-col"><b>Volumes</b>
+    {volumes.map(n=><button type="button" key={n} role="menuitem" onClick={go(()=>openAlbum(n))}><span>Vol. {n}</span><em>{archive[n]?.type||(albums[n]?.photos?.length?'Photos':'Album')}</em></button>)}
+    <a role="menuitem" href="#albums" onClick={go(()=>{})}>All volumes</a>
+   </div>
+   <div className="explore-col"><b>Media</b>
+    <button type="button" role="menuitem" onClick={go(film)}><Play size={15}/>Watch the reel</button>
+    <a role="menuitem" href="#albums" onClick={go(()=>{})}><Images size={15}/>Photo albums</a>
+    {!!reels&&<a role="menuitem" href="#albums" onClick={go(()=>{})}><Clapperboard size={15}/>Recap reels ({reels})</a>}
+   </div>
+  </div>}
+ </div>
+}
+function Header({entries,member,profile,loaded,showPrizes,albums,openAlbum,film}){
  const [menu,setMenu]=useState(false),[active,setActive]=useState('overview');
  const links=nav.filter(([id])=>id!=='prizes'||showPrizes);
  useEffect(()=>{
@@ -364,15 +422,16 @@ function Header({entries,member,profile,loaded,showPrizes}){
    return ()=>{window.removeEventListener('scroll',track);window.removeEventListener('keydown',escape)};
  },[showPrizes]);
  return <header><div className="wrap navbar">
-  <Logo/><nav className={menu?'visible':''} aria-label="Main">{links.map(([id,t])=><a href={'#'+id} key={id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{t}</a>)}</nav>
-  <div className="account-actions"><button className="my-entry" disabled={!loaded} onClick={()=>{setMenu(false);entries()}}><Ticket size={19}/>My entry</button>
+  <Logo/><nav className={menu?'visible':''} aria-label="Main">{links.map(([id,t])=><a href={'#'+id} key={id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{t}</a>)}<Explore albums={albums} openAlbum={openAlbum} film={film} close={()=>setMenu(false)}/></nav>
+  <div className="account-actions"><button className="my-entry" disabled={!loaded} onClick={()=>{setMenu(false);entries()}}><Ticket size={19}/>My ticket</button>
   <AccountButton member={member} loaded={loaded} open={()=>{setMenu(false);profile()}}/>
   <button className="iconbtn menu" aria-label={menu?'Close menu':'Open menu'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div>
  </div></header>
 }
 function Hero({event,open,showFilm,blocked}){
+ const text=event.brand?.hero||{},line1=text.line1||event.title,line2=text.line2||event.subtitle;
  const custom=event.brand?.banners||[];
- const items=custom.length?custom.map(id=>[id,event.title+' '+event.subtitle+' banner','/api/art/'+id]):heroPhotos;
+ const items=custom.length?custom.map(id=>[id,line1+' '+line2+' banner','/api/art/'+id]):heroPhotos;
  const slideshow=useSlideshow(items.length,blocked);
  const [widths,setWidths]=useState([1,1]);
  const title=useRef(null);
@@ -383,17 +442,17 @@ function Hero({event,open,showFilm,blocked}){
   }
   resize();document.fonts.ready.then(resize);window.addEventListener('resize',resize);
   return ()=>window.removeEventListener('resize',resize);
- },[event.title,event.subtitle]);
- const year=/(\d+)\s*(st|nd|rd|th)\b/i.exec(event.title+' '+event.subtitle),party=event.theme==='celebration';
+ },[line1,line2]);
+ const year=/(\d+)\s*(st|nd|rd|th)\b/i.exec(line1+' '+line2),party=event.theme==='celebration';
  return <section className={'hero'+(party?' celebrate':'')} aria-label="Run overview" {...slideshow.swipe}>
   <BannerImages items={items} state={slideshow}/>
-  {party&&<><div className="confetti" aria-hidden="true"/>{year&&<div className="anniv-badge" aria-hidden="true"><b>{year[1]}<sup>{year[2].toLowerCase()}</sup></b><span>Anniversary</span></div>}</>}
+  {party&&<><div className="confetti" aria-hidden="true"/>{year&&<div className="anniv-badge" aria-hidden="true"><b>{year[1]}<sup>{year[2].toLowerCase()}</sup></b><span>{text.badge||'Anniversary'}</span></div>}</>}
   <div className="wrap intro">
    <div className={'status'+(!open?' closed':'')}><i/>{open?'Registration open':'Registration closed'}</div>
-   <h1 ref={title} aria-label={event.title+' '+event.subtitle}>{[event.title,event.subtitle].map((line,i)=><span key={i} style={{transform:'scaleX('+widths[i]+') skewX(-8deg)'}}>{line}</span>)}</h1>
+   <h1 ref={title} aria-label={line1+' '+line2}>{[line1,line2].map((line,i)=><span key={i} style={{transform:'scaleX('+widths[i]+') skewX(-8deg)'}}>{line}</span>)}</h1>
    <div className="meta"><span><CalendarDays/>{prettyDate(event.date,true)}</span><i/><span><MapPin/>{event.venue}</span></div>
-   <div className="actions"><a className="button signup" href="#distances">{open?'Register now':'View categories'}</a>
-    <button className="watch" onClick={showFilm}><span className="play"><Play fill="currentColor" size={16}/></span>Watch reel</button>
+   <div className="actions"><a className="button signup" href="#distances">{open?(text.register||'Register now'):'View categories'}</a>
+    <button className="watch" onClick={showFilm}><span className="play"><Play fill="currentColor" size={16}/></span>{text.reel||'Watch reel'}</button>
    </div>
    <BannerControls items={items} state={slideshow}/>
   </div>
@@ -480,7 +539,7 @@ function App(){
    {celebrate&&<ConfettiRain/>}
    {burst>0&&<PopperBurst key={burst}/>}
    {celebrate&&known&&<Welcome event={event} onOpen={fireBurst}/>}
-   <Header entries={myEntries} profile={profile} member={member} loaded={loaded} showPrizes={event.brand?.showPrizes===true}/>
+   <Header entries={myEntries} profile={profile} member={member} loaded={loaded} showPrizes={event.brand?.showPrizes===true} albums={albums} openAlbum={openAlbum} film={()=>setModal({id:'film'})}/>
    {loaded&&config.signedIn!==undefined&&<Notifications request={request} member={member} keys={saved} entries={myEntries} paused={!!modal}/>}
    <main>
     <Hero blocked={!!modal} showFilm={()=>setModal({id:'film'})} event={event} open={open&&mode!=='offline'}/>
@@ -519,7 +578,7 @@ function App(){
    {modal?.id==='album'&&<PhotoAlbum initial={modal.index} info={selected} back={()=>openAlbum(modal.volume)} onClose={close}/>}
    {modal?.id==='register'&&<Modal title="Runner details" onClose={close}><Registration config={config} initial={modal.index} showEntry={view}/></Modal>}
    {modal?.id==='entry'&&<Checkout initial={modal.entry} access={modal.access} event={event} onClose={close}/>}
-   {modal?.id==='entries'&&<Modal title="My entry" onClose={close}><MyEntries member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
+   {modal?.id==='entries'&&<Modal title="My tickets" onClose={close}><MyEntries member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
    {modal?.id==='organizer'&&organizer&&<Modal title="Organizer" onClose={close} wide><Organizer key={modal.tab} config={config} update={setConfig} initialTab={modal.tab} albums={albums} saveAlbum={saveAlbum} initialVolume={modal.volume} reviewsOnly={modal.reviewsOnly}/></Modal>}
    {modal?.id==='compare'&&<Modal title="Compare categories" onClose={close} wide><p className="muted">All races start at {event.venue} on {prettyDate(event.date,true)}.</p>
     <div className="comparison">{races.map((r,i)=><div className={'compare c'+artIndex(r)} key={r.id}><strong>{r.km?r.km+'K':'—'}</strong><div><b>{r.name}</b><span>{time(event.times[i])} · {money(event.fees[i])}</span><Details item={r}/></div><button className="button dark mini" onClick={()=>register(i)} disabled={!open||!loaded||mode==='offline'}>{open&&mode!=='offline'?'Select':'Closed'}</button></div>)}</div></Modal>}

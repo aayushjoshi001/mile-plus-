@@ -174,8 +174,19 @@ export async function api(request,ownerEnv,ctx){
         prizes=body.prizes.map(p=>({reward:str(p?.reward).slice(0,70),note:str(p?.note).slice(0,140)}));
         if(prizes.some(p=>!p.reward))return fail('Give every prize a name.');
       }
+      let welcome;
+      if(body.welcome!==undefined){
+        const w=body.welcome;
+        welcome={heading:str(w?.heading).slice(0,40),message:str(w?.message).slice(0,240),button:str(w?.button).slice(0,24),enabled:w?.enabled!==false};
+        if(!welcome.message||!welcome.button)return fail('Give the welcome a message and a button label.');
+      }
+      let hero;
+      if(body.hero!==undefined){
+        const h=body.hero,t=(v,n)=>str(v).slice(0,n);
+        hero={line1:t(h?.line1,40),line2:t(h?.line2,40),badge:t(h?.badge,20),register:t(h?.register,24),reel:t(h?.reel,24)};
+      }
       const previous=await settings(db);
-      const event={...previous,brand:{...previous.brand,banners:ids,partners,...(prizes?{prizes}:{}),...(typeof body.showPrizes==='boolean'?{showPrizes:body.showPrizes}:{})}};
+      const event={...previous,brand:{...previous.brand,banners:ids,partners,...(hero?{hero}:{}),...(welcome?{welcome}:{}),...(prizes?{prizes}:{}),...(typeof body.showPrizes==='boolean'?{showPrizes:body.showPrizes}:{})}};
       await mutate(db,'INSERT INTO race_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config',JSON.stringify(event));
       return configReply(env,event);
     }

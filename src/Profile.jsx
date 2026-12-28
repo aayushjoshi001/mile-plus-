@@ -128,7 +128,7 @@ export function Profile({races,Modal,close,member,update,request,entries,registe
    {active==='super_admin'&&<button className="access-link" onClick={()=>change('access')}><UserRoundCog/><span><b>Manage admins</b><small>{member.admin.additional?.length?1+member.admin.additional.length+' admins':member.admin.email||'Add an admin'}</small></span><ChevronRight size={19}/></button>}
    {active==='super_admin'&&!offline&&!runnerAuth?.standalone&&<SupabaseSetup settings={runnerAuth} request={request}/>}
    {!personal&&<section className="club-tools"><h3>Manage club</h3><div>{tools.map(([tab,text,Symbol])=><button key={tab} onClick={()=>manage(tab)}><Symbol size={19}/>{text}</button>)}</div></section>}
-   <button className="entry-row member-entries" onClick={entries}><Ticket size={22}/><span><b>My entries</b><small>Payment status and race passes</small></span><ChevronRight size={19}/></button>
+   <button className="entry-row member-entries" onClick={entries}><Ticket size={22}/><span><b>My tickets</b><small>Payment status and race passes</small></span><ChevronRight size={19}/></button>
    {personal&&tokens.length>0&&<button className="member-back link-entries" onClick={()=>change('link')}><Link2 size={17}/>Link older entries from this device</button>}
    {member.role==="runner"&&runnerAuth&&!member.provider&&<details><summary>Switch to a runner account</summary><p>Google and email accounts have their own entries.</p><RunnerAuth/></details>}
    {personal&&register&&<button className="button full primary member-register" onClick={register}>Register for {preference||'a run'}</button>}

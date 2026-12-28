@@ -61,3 +61,9 @@ export const anniversaryPreset={
   {id:'a1c0000000000000000000000000e3f7',name:'Elite',artwork:21,cover:presetCovers[2],color:'#ce590b',fee:4500,time:'06:00',description:'Registration plus a bed and breakfast stay for two at Hotel Siddhartha, Narayanghat.',includes:'T-shirt\nRace beacon\nFinisher medal\nBed & breakfast package for 2 at Hotel Siddhartha, Narayanghat'}
  ]
 };
+
+// Instagram welcome wording. An empty heading builds "Happy 1st Anniversary!" from the event title.
+export const defaultWelcome={heading:'',message:'One year of early mornings, tired legs and big smiles. Thank you for running with us. Here is to every mile still ahead, together.',button:'Join the celebration',enabled:true};
+
+// Top banner wording. Empty fields fall back to the event title, subtitle and the standard labels.
+export const defaultHero={line1:'',line2:'',badge:'',register:'',reel:''};

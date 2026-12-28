@@ -104,7 +104,7 @@ async function run(t,width,personal=false){
   assert.match(note,/^MP[A-F0-9]{10}$/);
   await click('dialog .x');await click('footer button');await click('.tabs button:nth-child(2)');
   assert.equal(d.querySelector('.gateway,.statement-box'),null);
-  await click('dialog .x');await click('.my-entry');await click('.entry-row');
+  await click('dialog .x');await click('.my-entry');await click('.ticket-card');
  }
  assert.equal(d.querySelector('.ticket-pass'),null);
  await click('.report-box .primary');assert.equal(d.querySelector('.report-box[role=status]'),null);

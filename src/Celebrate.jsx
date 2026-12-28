@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Trophy,Medal} from 'lucide-react';
-import {defaultPrizes} from './event.js';
+import {defaultPrizes,defaultWelcome} from './event.js';
 
 const colors=['#f2b134','#ff4f58','#4fc3ad','#ffffff','#8d7bff','#ffd45e','#ff8fb1'];
 // Poppers that keep drifting down behind the page for as long as the Celebration theme is live.
@@ -94,7 +94,8 @@ const welcomes=(()=>{
  }catch{return false}
 })();
 export function Welcome({event,onOpen}){
- const [open,setOpen]=useState(welcomes);
+ const text={...defaultWelcome,...event.brand?.welcome};
+ const [open,setOpen]=useState(()=>welcomes&&(text.enabled!==false||new URLSearchParams(location.search).get('welcome')==='1'));
  const year=/(\d+)\s*(st|nd|rd|th)\b/i.exec(event.title+' '+event.subtitle);
  const go=()=>{setOpen(false);onOpen?.()};
  useEffect(()=>{if(open)onOpen?.()},[open]);
@@ -105,9 +106,9 @@ export function Welcome({event,onOpen}){
   <div className="welcome-card">
    <div className="welcome-logo"><span className="ring r1"/><span className="ring r2"/><img src="/mile-plus.jpg" alt="Mile Plus Run Club" width="220" height="220"/></div>
    <p className="welcome-kicker">Mile Plus Run Club</p>
-   <h2 className="welcome-title">Happy {year?<>{year[1]}<sup>{year[2].toLowerCase()}</sup> </>:null}Anniversary!</h2>
-   <p className="welcome-wish">One year of early mornings, tired legs and big smiles. Thank you for running with us. Here is to every mile still ahead, together.</p>
-   <button className="primary welcome-go" onClick={go}>Join the celebration</button>
+   <h2 className="welcome-title">{text.heading||<>Happy {year?<>{year[1]}<sup>{year[2].toLowerCase()}</sup> </>:null}Anniversary!</>}</h2>
+   <p className="welcome-wish">{text.message}</p>
+   <button className="primary welcome-go" onClick={go}>{text.button}</button>
   </div>
  </div>
 }

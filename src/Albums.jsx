@@ -1,6 +1,6 @@
 import {runnerHeaders} from './RunnerAuth.jsx';
 import {useState,useEffect,useRef} from 'react';
-import {Images,Play,Camera,Upload,Check,Link2} from 'lucide-react';
+import {Images,Play,Camera,Upload,Check,Link2,ChevronDown} from 'lucide-react';
 
 import {archive,assetPath} from './archive.js';
 
@@ -21,6 +21,38 @@ export function volumeInfo(volume,albums,photos){
  return {volume,items,link,label,cover,source};
 }
 
+// A themed dropdown in place of the device's own select list, so it matches the site on every phone and browser.
+function Pick({label,value,options,onPick,placeholder}){
+ const [open,setOpen]=useState(false),[at,setAt]=useState(-1),box=useRef(null),list=useRef(null);
+ const current=options.find(o=>String(o.value)===String(value));
+ useEffect(()=>{
+  if(!open)return;
+  const away=e=>{if(!box.current?.contains(e.target))setOpen(false)};
+  document.addEventListener('pointerdown',away);
+  list.current?.querySelector('[aria-selected=true]')?.scrollIntoView?.({block:'nearest'});
+  return()=>document.removeEventListener('pointerdown',away);
+ },[open]);
+ const choose=o=>{setOpen(false);onPick(o.value)};
+ function key(e){
+  if(e.key==='Escape'){setOpen(false);return}
+  if(['ArrowDown','ArrowUp'].includes(e.key)){
+   e.preventDefault();
+   if(!open){setAt(Math.max(0,options.findIndex(o=>String(o.value)===String(value))));setOpen(true);return}
+   const n=(at+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;setAt(n);
+   list.current?.children[n]?.scrollIntoView?.({block:'nearest'});
+  }
+  if(e.key==='Enter'&&open&&at>=0){e.preventDefault();choose(options[at])}
+ }
+ return <div className={'pick'+(open?' open':'')} ref={box} onKeyDown={key}>
+  <button type="button" className="pick-btn" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={()=>{setAt(options.findIndex(o=>String(o.value)===String(value)));setOpen(!open)}}>
+   <span>{current?.label||placeholder}</span><ChevronDown size={17}/>
+  </button>
+  {open&&<ul className="pick-list" role="listbox" aria-label={label} ref={list}>
+   {options.map((o,i)=><li key={o.value} data-value={o.value} role="option" aria-selected={String(o.value)===String(value)} className={i===at?'active':''} onClick={()=>choose(o)} onMouseEnter={()=>setAt(i)}>{o.label}{String(o.value)===String(value)&&<Check size={15}/>}</li>)}
+  </ul>}
+ </div>
+}
+
 export function Albums({albums,photos,open,failed,retry,instagram}){
  const last=presentVolume(albums);
  const [order,setOrder]=useState('available'),[page,setPage]=useState(0);
@@ -39,13 +71,8 @@ export function Albums({albums,photos,open,failed,retry,instagram}){
   <div className="section-heading">
    <h2>Run albums</h2>
    <div className="sort-tools">
-    <select aria-label="Album order" value={order} onChange={e=>{setOrder(e.target.value);setPage(0)}}>
-     <option value="available">With media</option><option value="newest">All · newest first</option><option value="oldest">All · oldest first</option>
-    </select>
-    <select aria-label="Jump to volume" value="" onChange={e=>{const n=Number(e.target.value);if(n){if(!volumes.includes(n))setOrder('newest');setPage(Math.floor((volumes.includes(n)?volumes:all).indexOf(n)/count));open(n)}}}>
-     <option disabled value="">Go to volume</option>
-     {all.map(n=><option key={n} value={n}>Vol. {n}</option>)}
-    </select>
+    <Pick label="Album order" value={order} onPick={v=>{setOrder(v);setPage(0)}} options={[{value:'available',label:'With media'},{value:'newest',label:'All · newest first'},{value:'oldest',label:'All · oldest first'}]}/>
+    <Pick label="Jump to volume" value="" placeholder="Go to volume" options={all.map(n=>({value:n,label:'Vol. '+n}))} onPick={v=>{const n=Number(v);if(n){if(!volumes.includes(n))setOrder('newest');setPage(Math.floor((volumes.includes(n)?volumes:all).indexOf(n)/count));open(n)}}}/>
    </div>
   </div>
   {failed&&<p className="error">Couldn’t load organizer uploads. <button onClick={retry}>Try again</button></p>}
