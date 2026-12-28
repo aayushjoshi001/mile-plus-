@@ -1563,7 +1563,7 @@ html[data-theme=celebration] .warn-toast b{color:#ffcf4d}
 
 /* Printable runner sheet: A4, spreadsheet-style, rows filled by category colour */
 .print-sheet{display:none}
-@page{size:A4 landscape;margin:10mm}
+@page{size:A4 portrait;margin:12mm}
 @media print{
  dialog:has(.print-sheet) .modal-inner>*:not(.print-sheet){display:none!important}
  dialog:has(.print-sheet),dialog:has(.print-sheet) .modal-inner{max-width:none!important;width:100%!important;padding:0!important;margin:0!important;box-shadow:none!important;border:0!important}
@@ -1787,3 +1787,33 @@ dialog.full.wide .modal-inner:has(.card-grid){max-width:none!important;width:100
 .cat-head b{font:400 1.5rem/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}
 .cat-head span{font-weight:700;font-size:.86rem;color:#444}
 .cat-head span:last-child{margin-left:auto}
+
+/* The red confirm pop-up keeps its own colours inside the coloured rows */
+.card-grid .runner .decide-confirm p{color:#333;font-size:1rem;margin:0 0 6px}
+.card-grid .runner .decide-confirm .final{color:#c81e1e;font-weight:800}
+.card-grid .runner .decide-confirm h3{color:#c81e1e;font-size:1.6rem;margin:6px 0 8px}
+.card-grid .runner .decide-confirm .decide{grid-template-columns:1fr;gap:10px;margin-top:16px}
+.card-grid .runner .decide-confirm .decide .primary{background:#c81e1e;color:#fff;border:0;min-height:50px;font-size:1.02rem}
+.card-grid .runner .decide-confirm .decide .outline{background:#fff;color:#161616;border:2px solid #c9ccd1;min-height:48px}
+.decide-confirm{white-space:normal;overflow-wrap:break-word}
+
+@media print{
+ .print-sheet{font-size:12px}
+ .print-sheet caption{font-size:16px;margin-bottom:8px}
+ .print-sheet th,.print-sheet td{padding:6px 7px}
+ .print-sheet th:first-child,.print-sheet td:first-child{width:28px;text-align:center}
+}
+
+/* PDF sheet: one line per runner, compact */
+@media print{
+ .print-sheet{font-size:10px!important;table-layout:fixed;width:100%}
+ .print-sheet caption{font-size:13px!important;margin-bottom:5px}
+ .print-sheet th,.print-sheet td{padding:2.5px 4px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+ .print-sheet th:nth-child(1),.print-sheet td:nth-child(1){width:7%}
+ .print-sheet th:nth-child(2),.print-sheet td:nth-child(2){width:10%}
+ .print-sheet th:nth-child(3),.print-sheet td:nth-child(3){width:27%}
+ .print-sheet th:nth-child(4),.print-sheet td:nth-child(4){width:15%}
+ .print-sheet th:nth-child(5),.print-sheet td:nth-child(5){width:21%}
+ .print-sheet th:nth-child(6),.print-sheet td:nth-child(6){width:20%}
+}
+@page{margin:10mm}

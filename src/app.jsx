@@ -440,7 +440,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     <CategoryFilter event={event} entries={entries.filter(r=>r.mode==='live'&&r.status==='paid')} value={tier} select={setTier}/>
     <div className="totals"><span>{confirmed.length} approved</span><span>{money(confirmed.reduce((n,r)=>n+r.fee,0))} collected</span></div>
     <div className="controls runner-controls">    <button aria-label="Refresh" title="Refresh payment status" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button>
-    <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button><button disabled={!rows.length} className="button outline mini" onClick={()=>window.print()}><Printer size={17}/>Print</button></div>
+    <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button><button disabled={!rows.length} className="button outline mini" onClick={()=>window.print()}><Printer size={17}/>PDF</button></div>
     <ErrorText text={error}/>
     <p className="muted small">Only entries you approve count as paid. Confirm the incoming credit in Fonepay before approving.</p>
     {!rows.length?<p className="empty">{busy?'Checking entries…':'No approved runners yet. They appear here after you approve them in Approvals.'}</p>:<div className="cat-groups">{(()=>{
@@ -451,9 +451,9 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
         <div className="card-grid">{list.map(card)}</div>
        </section>})
      })()}</div>}
-    <table className="print-sheet"><caption>{event.title} {event.subtitle} · Runners · {new Date().toLocaleDateString('en-GB')}</caption>
-     <thead><tr>{['#','Remark code','Name','Phone','Email','Category','Beacon','Fee','Status'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-     <tbody>{rows.map((r,i)=><tr key={r.prn} style={{'--fill':categoryColor(event,r.category_id)}}><td>{i+1}</td><td><b>{r.prn}</b></td><td>{r.name}</td><td>{r.phone}</td><td>{r.email}</td><td>{entryLabel(r)}</td><td>{r.beacon?String(r.beacon).padStart(4,'0'):''}</td><td>{money(r.fee)}</td><td>{stateOf(r)[1]}</td></tr>)}</tbody></table>
+    <table className="print-sheet"><caption>{event.title} {event.subtitle} · Approved runners ({rows.length}) · {new Date().toLocaleDateString('en-GB')}</caption>
+     <thead><tr>{['#','Beacon','Name','Phone','Category','Remark code'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+     <tbody>{[...rows].sort((x,y)=>{const o=categories(event).map(c=>c.id),ix=o.indexOf(x.category_id)<0?99:o.indexOf(x.category_id),iy=o.indexOf(y.category_id)<0?99:o.indexOf(y.category_id);return ix-iy||(x.beacon||0)-(y.beacon||0)}).map((r,i)=><tr key={r.prn} style={{'--fill':categoryColor(event,r.category_id)}}><td>{i+1}</td><td>{r.beacon?'#'+String(r.beacon).padStart(4,'0'):''}</td><td>{r.name}</td><td>{r.phone}</td><td>{entryLabel(r)}</td><td><b>{r.prn}</b></td></tr>)}</tbody></table>
     
    </>}
  </>
