@@ -47,3 +47,17 @@ export const themes=[
  {id:'t-sky',name:'Sky',note:'Airy light blue, very soft and clean.',colors:['#161616','#2b8fdb','#f3faff']},
  {id:'t-sunset',name:'Sunset',note:'Magenta to orange gradient accents.',colors:['#161616','#e0345b','#fff8f4']}
 ];
+
+// Art for a category image: bundled presets start with "/", uploads are stored by id.
+export const artUrl=id=>id.startsWith('/')?id:'/api/art/'+id;
+export const presetCovers=['/anniversary-classic.jpg','/anniversary-premium.jpg','/anniversary-elite.jpg'];
+
+// One-click template in Organizer → Event & fees: the 1st Anniversary Year Run with Classic, Premium and Elite.
+export const anniversaryPreset={
+ title:'1st Anniversary',subtitle:'Year Run',venue:'Chitwan, Nepal',
+ categories:[
+  {id:'a1c0000000000000000000000000c1a5',name:'Classic',artwork:5,cover:presetCovers[0],color:'#08795e',fee:500,time:'06:00',description:'The anniversary run for everyone: registration with T-shirt, race beacon and medal.',includes:'T-shirt\nRace beacon\nFinisher medal'},
+  {id:'a1c0000000000000000000000000b2e4',name:'Premium',artwork:10,cover:presetCovers[1],color:'#6950c2',fee:1300,time:'06:00',description:'Registration plus a celebration breakfast after the run.',includes:'T-shirt\nRace beacon\nFinisher medal\nBreakfast'},
+  {id:'a1c0000000000000000000000000e3f7',name:'Elite',artwork:21,cover:presetCovers[2],color:'#ce590b',fee:4500,time:'06:00',description:'Registration plus a bed and breakfast stay for two at Hotel Siddhartha, Narayanghat.',includes:'T-shirt\nRace beacon\nFinisher medal\nBed & breakfast package for 2 at Hotel Siddhartha, Narayanghat'}
+ ]
+};

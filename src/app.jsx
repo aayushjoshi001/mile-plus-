@@ -14,7 +14,7 @@ import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
   ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck} from 'lucide-react';
-import {defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
+import {artUrl,defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
 
 const $=document.getElementById('app');
 const nav=[['overview','Overview'],['distances','Categories'],['prizes','Prizes'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']];
@@ -139,7 +139,7 @@ function Registration({config,initial,showEntry}){
  const r=races[chosen];
  return <div className={'register-layout c'+artIndex(r)}>
   <aside className={'race-card pick-card c'+artIndex(r)} aria-label={'Selected category: '+titleFor(r)}>
-   <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={"/api/art/"+r.cover} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
+   <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
    <div className="card-body">
     <div className="race-stats">
      <div><span><Ticket size={16}/>Entry fee</span><strong>{money(event.fees[chosen])}</strong></div>
@@ -476,7 +476,7 @@ function App(){
      {loaded&&mode==='offline'&&<p className="demo" style={{marginBottom:18}}>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer',tab:'payments'})}>Set up or resume the club QR in Payments</button>:'Registration is paused until the club activates its QR.'}</p>}
     <div className="cards">
      {races.map((r,i)=><article key={r.id} className={'race-card c'+artIndex(r)}>
-      <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={"/api/art/"+r.cover} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
+      <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
       <div className="card-body">
        <div className="race-stats">
         <div><span><Ticket size={16}/>Entry fee</span><strong>{money(event.fees[i])}</strong></div>

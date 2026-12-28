@@ -11,6 +11,7 @@ for (const [path,mime,source] of [
     .map(name=>['/'+name+'.webp','image/webp','assets/'+name+'.webp']),
   ['/synergy.png','image/png','assets/synergy.png'],
   ['/mile-plus.jpg','image/jpeg','assets/mile-plus.jpg'],
+  ...['classic','premium','elite'].map(n=>['/anniversary-'+n+'.jpg','image/jpeg','assets/anniversary-'+n+'.jpg']),
   ['/vol48.mp4','video/mp4','assets/vol48.mp4'],
   ['/anton.woff2','font/woff2','node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2'],
   ['/sans.woff2','font/woff2','node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2']

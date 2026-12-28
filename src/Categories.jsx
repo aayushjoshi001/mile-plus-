@@ -1,7 +1,7 @@
 import {runnerHeaders} from './RunnerAuth.jsx';
 import {useEffect,useRef,useState} from 'react';
 import {Check,Plus,Trash2,ImagePlus} from 'lucide-react';
-import {categories,races,titleFor,categoryColor,categoryPalette,entryLabel} from './event.js';
+import {anniversaryPreset,artUrl,categories,races,titleFor,categoryColor,categoryPalette,entryLabel} from './event.js';
 
 export function Details({item}){
  const lines=(item.includes||'').split('\n').map(line=>line.trim()).filter(Boolean);
@@ -15,7 +15,7 @@ function ImageSlot({field,label,initial,hint}){
  const input=useRef(null);
  const [preview,show]=useState(''),[stored,keep]=useState(initial||'');
  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview]);
- const src=preview||(stored&&'/api/art/'+stored);
+ const src=preview||(stored&&artUrl(stored));
  return <div className={'art-slot '+field}>
   <b>{label}</b>
   <input type="hidden" name={field} value={stored}/>
@@ -91,6 +91,11 @@ export function CategoryEditor({event}){
  }
  return <div className="category-editor" id="category-editor">
   <h3>Run categories</h3>
+  <button type="button" className="text-link" onClick={e=>{
+   const form=e.currentTarget.closest('form');
+   for(const k of ['title','subtitle','venue']){const f=form?.elements[k];if(f)f.value=anniversaryPreset[k]}
+   set(anniversaryPreset.categories.map(c=>({...c})));
+  }}>Use the 1st Anniversary template</button>
   <p className="small muted">Create a category for each distance or entry package. Changes apply to new registrations when you save the event.</p>
   {items.map((r,i)=><details className="category-form" key={r.id} open={!r.name}>
    <summary><span style={{borderLeft:'5px solid '+r.color}}>{String(i+1).padStart(2,'0')}</span>{r.name?titleFor(r):'New category'}<Plus size={17}/></summary>

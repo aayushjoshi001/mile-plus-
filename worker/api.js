@@ -3,7 +3,7 @@ import {report,reviewAction,runnerMail,validEmail} from './reviews.js';
 import {runnerIdentity,authSettings,configureAuth,standalone} from './supabase.js';
 import {identity,memberView,accountAPI} from './accounts.js';
 import {albumAPI} from './albums.js';
-import { defaults, isOpen, races, categories, themes } from '../src/event.js';
+import { defaults, isOpen, races, categories, themes, presetCovers } from '../src/event.js';
 import { hash, hex } from './payment.js';
 
 import {checkoutMode, getProfile, publicConfig, setProfile} from './personal.js';
@@ -29,7 +29,7 @@ function parseSettings(data){
        !(r.km===null||Number.isFinite(r.km)&&r.km>0&&r.km<=9999&&Math.abs(r.km*1000-Math.round(r.km*1000))<1e-6)||
        str(r.description).length>300||str(r.includes).length>400||
        normalized.some(c=>c.id===r.id||c.km===r.km&&c.name.toLowerCase()===str(r.name).toLowerCase()))return null;
-    if((r.cover&&!imageId(r.cover))||(r.beaconImage&&!imageId(r.beaconImage)))return null;
+    if((r.cover&&!imageId(r.cover)&&!presetCovers.includes(r.cover))||(r.beaconImage&&!imageId(r.beaconImage)))return null;
     normalized.push({...(r.cover?{cover:r.cover}:{}),...(r.beaconImage?{beaconImage:r.beaconImage}:{}),id:r.id,km:r.km,name:str(r.name),artwork:r.artwork,description:str(r.description),includes:str(r.includes)});
   }
   const title=str(data.title),subtitle=str(data.subtitle),venue=str(data.venue);

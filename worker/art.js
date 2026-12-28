@@ -24,7 +24,7 @@ export async function uploadArt(request,env){
  return Response.json({id},{status:201});
 }
 export async function knownArt(db,list){
- const ids=[...new Set(list.flatMap(r=>[r.cover,r.beaconImage]).filter(Boolean))];
+ const ids=[...new Set(list.flatMap(r=>[r.cover,r.beaconImage]).filter(id=>id&&!id.startsWith('/')))];
  if(!ids.length)return true;
  const row=await db.prepare('SELECT count(*) AS n FROM category_images WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).first();
  return row.n===ids.length;
