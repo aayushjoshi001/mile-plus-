@@ -419,11 +419,13 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     <ErrorText text={error}/>{message&&<p className="notice" role="status">{message}</p>}
     <button disabled={busy} className="button full primary">{busy?<Spinner/>:<Check/>}Save event</button>
   </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:tab==='brand'?<Branding event={event} request={request} update={update} role={config.member?.role}/>:tab==='approvals'?<>
+    <div className="approvals-top">
     <div className="approvals-head"><div><h3>Pending approvals</h3><p className="muted small">Runners who say they have paid. Match each one to the incoming credit in Fonepay, then approve.</p></div><button aria-label="Refresh" title="Refresh" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button></div>
-    <CategoryFilter event={event} entries={entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live')} value={tier} select={setTier}/>
+    <CategoryFilter scroll event={event} entries={entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live')} value={tier} select={setTier}/>
+    </div>
     <div className="totals approvals-total"><span>{approvals.length} awaiting approval</span><span>{money(approvals.reduce((n,r)=>n+r.fee,0))} to verify</span></div>
     <ErrorText text={error}/>
-    {!approvals.length?<div className="empty approvals-empty"><ShieldCheck size={34}/><h3>No payments to approve</h3><p>{busy?'Checking entries…':'When a runner confirms payment, they appear here.'}</p></div>:approvals.map(card)}
+    {!approvals.length?<div className="empty approvals-empty"><ShieldCheck size={34}/><h3>No payments to approve</h3><p>{busy?'Checking entries…':'When a runner confirms payment, they appear here.'}</p></div>:<div className="card-grid">{approvals.map(card)}</div>}
   </>:<>
     <CategoryFilter event={event} entries={entries} value={tier} select={setTier}/>
     <div className="status-filter" role="group" aria-label="Filter by status">{groups.map(([id,label,list,Icon])=><button type="button" key={id} className={'sf-'+id} aria-pressed={filter===id} onClick={()=>setFilter(filter===id?'all':id)}><Icon size={20}/><b>{list.length}</b><span>{label}</span></button>)}</div>

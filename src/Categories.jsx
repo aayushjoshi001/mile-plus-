@@ -64,7 +64,7 @@ function ColorField({value,change}){
  </div>
 }
 
-export function CategoryFilter({event,entries,value,select}){
+export function CategoryFilter({event,entries,value,select,scroll}){
  const options=new Map(categories(event).map(r=>[r.id,{title:titleFor(r),count:0}]));
  for(const entry of entries){
   const id=entry.category_id;
@@ -72,9 +72,9 @@ export function CategoryFilter({event,entries,value,select}){
   options.get(id).count++;
  }
  const list=[['all',{title:'All categories',count:entries.length}],...options];
- return <div className="runner-filter" role="group" aria-label="Filter by category">
+ return <div className={'runner-filter'+(scroll?' scroll':'')} role="group" aria-label="Filter by category">
   <b>Filter by category</b>
-  {options.size>6?<select aria-label="Category" value={value} onChange={e=>select(e.target.value)}>
+  {options.size>6&&!scroll?<select aria-label="Category" value={value} onChange={e=>select(e.target.value)}>
    {list.map(([id,{title,count}])=><option key={id} value={id}>{title} ({count})</option>)}
   </select>:<div>{list.map(([id,{title,count}])=><button type="button" key={id} data-category={id} aria-pressed={value===id} onClick={()=>select(id)}>
     {id!=='all'&&<i style={{backgroundColor:categoryColor(event,id)}}/>}{title}<span>{count}</span>
