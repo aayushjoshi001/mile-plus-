@@ -230,13 +230,22 @@ function WarnToast(){
   {warn&&<><TriangleAlert size={22}/><span><b>Important</b>{warn.lines.map(m=><span key={m}>{m}</span>)}</span><button type="button" className="warn-ok" autoFocus onClick={ok}>OK, I understand</button></>}
  </dialog>
 }
-// The newest registration from the last week that still waits for its payment to be confirmed.
+// Only the runner's latest registration can reopen its QR, and only while its payment is not confirmed.
+// An account with registrations ignores entries made on this device without signing in.
 async function findUnfinished(member){
- const recent=e=>e.status==='pending'&&!e.review&&e.mode==='live'&&e.created_at>Date.now()-7*86400000;
- const found=member?(await request('account/entries',{offset:0})).filter(recent).map(e=>({prn:e.prn})):[];
- for(const access of [...found,...saved().map(token=>({token}))].slice(0,8)){
-  const entry=await request('status',access).catch(()=>null);
-  if(entry&&recent(entry)&&entry.qr)return {access,entry};
+ const unfinished=e=>e.status==='pending'&&!e.review&&e.mode==='live'&&e.created_at>Date.now()-7*86400000;
+ if(member){
+  const [latest]=await request('account/entries',{offset:0});
+  if(latest){
+   if(!unfinished(latest))return null;
+   const access={prn:latest.prn},entry=await request('status',access);
+   return unfinished(entry)&&entry.qr?{access,entry}:null;
+  }
+ }
+ // Newest first. Skip keys whose entry was removed or belongs to an account.
+ for(const token of saved().slice(0,8)){
+  const access={token},entry=await request('status',access).catch(()=>null);
+  if(entry)return unfinished(entry)&&entry.qr?{access,entry}:null;
  }
  return null;
 }

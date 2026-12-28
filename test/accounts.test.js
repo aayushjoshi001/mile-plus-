@@ -564,3 +564,24 @@ test('Runners sharing one network can all register, while one account and one ad
  const plan=env.DB.prepare('EXPLAIN QUERY PLAN SELECT prn,name FROM entries ORDER BY created_at DESC,prn LIMIT 250 OFFSET 0').all().results.map(x=>x.detail).join();
  assert.match(plan,/idx_entries_newest/);assert.doesNotMatch(plan,/TEMP B-TREE/);
 });
+
+test('The QR reopens only for the latest unconfirmed registration, never after payment is confirmed',async t=>{
+ const {call,get}=setup();await call('organizer/qr',dev,receiver);
+ const key=n=>n.toString(16).padStart(64,'0'),start=(who,n)=>call('start',who,{...registration(),token:key(n)});
+ const opens=async(who,tokens=[])=>{
+  const page=await view(t,get,who,390,'',undefined,w=>w.localStorage.setItem('stride-entries-v1',JSON.stringify(tokens.map(key))));
+  await delay(150);return page.d.querySelector('.pay-simple .copy-note')?.textContent||null;
+ };
+ const guest=await start({},1);
+ assert.equal(await opens({},[1]),guest.prn);
+ // Signed in without any registration yet: finish the one from this device.
+ assert.equal(await opens(runner,[1]),guest.prn);
+ await start(runner,2);await delay(5);const {prn}=await start(runner,3);
+ assert.equal(await opens(runner,[1]),prn);
+ await call('report',runner,{prn,confirm:true});
+ assert.equal(await opens(runner,[1]),null);
+ // The same for a guest whose latest registration is confirmed. Removed keys are skipped.
+ await start({},4);await call('report',{},{token:key(4),confirm:true});
+ assert.equal(await opens({},[4,1]),null);
+ assert.equal(await opens({},[9,1]),guest.prn);
+});
