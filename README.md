@@ -62,6 +62,8 @@ wrangler.jsonc describes the Worker, its D1 database and its R2 photo bucket. Ph
 3. Set each name listed under secrets in wrangler.jsonc with `npx wrangler secret put NAME`. PUBLIC_URL is the live address used in emails.
 4. Run `npx wrangler deploy`. Add the live address with a trailing slash to the Site URL and redirect URLs in Supabase.
 
+Pushes to `main` publish automatically through `.github/workflows/publish.yml` once the tests pass. It needs a repository secret named `CLOUDFLARE_API_TOKEN` that can edit Workers scripts and D1. If a check fails, the live site keeps its current version.
+
 ## Race beacons
 
 A new registration reserves a unique number. After verification, the printable pass shows the number, wildlife crest and five partner logos from the Vol. 48 poster. Set collection details in **Organizer → Event → Beacon pickup location**. Confirm current sponsors before opening registration. Old entries without numbers retain their original references. Test passes are invalid for pickup. Check the live organizer list before handing out a beacon.
