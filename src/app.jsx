@@ -3,13 +3,13 @@ import {MailSetup,Review,Notifications} from './Reviews.jsx';
 import {Animal,Beacon} from './Beacon.jsx';
 import {connect,runnerHeaders,logout} from './RunnerAuth.jsx';
 import {AccountButton,Profile} from './Profile.jsx';
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import QRCode from 'qrcode';
 import {Albums,AlbumDetails,AlbumManager,volumeInfo,presentVolume} from './Albums.jsx';
 import {Partners,BannerImages,BannerControls,useSlideshow,setBrand} from './Movement.jsx';
 import {Branding} from './Branding.jsx';
-import {ConfettiBurst,Prizes} from './Celebrate.jsx';
+import {ConfettiRain,Prizes,PopperBurst,Welcome} from './Celebrate.jsx';
 import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
@@ -445,6 +445,8 @@ function App(){
  },[loaded,organizer]);
  setBrand(event.brand);
  const celebrate=event.theme==='celebration';
+ const [burst,setBurst]=useState(0);
+ const fireBurst=useCallback(()=>setBurst(n=>n+1),[]);
  useEffect(()=>{document.documentElement.dataset.theme=event.theme||'normal'},[event.theme]);
  const races=categories(event);
  const preferred=Math.max(0,races.findIndex(r=>r.id===String(member?.distance)));
@@ -459,7 +461,9 @@ function App(){
   setModal(null)
  };
  return <div id="overview">
-   {celebrate&&<ConfettiBurst/>}
+   {celebrate&&<ConfettiRain/>}
+   {burst>0&&<PopperBurst key={burst}/>}
+   {celebrate&&loaded&&<Welcome event={event} onOpen={fireBurst}/>}
    <Header entries={myEntries} profile={profile} member={member} loaded={loaded} showPrizes={event.brand?.showPrizes!==false}/>
    {loaded&&config.signedIn!==undefined&&<Notifications request={request} member={member} keys={saved} entries={myEntries} paused={!!modal}/>}
    <main>
@@ -483,7 +487,7 @@ function App(){
       </div></article>)}
      </div>
     </section>
-    {event.brand?.showPrizes!==false&&<Prizes event={event}/>}
+    {event.brand?.showPrizes!==false&&<Prizes event={event} onReach={celebrate?fireBurst:undefined}/>}
     <RaceDay event={event}/>
     <Albums albums={albums} photos={photos} open={openAlbum} failed={albumError} retry={loadAlbums} instagram={<InstagramLink/>}/>
     <Faq config={config}/>

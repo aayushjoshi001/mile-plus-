@@ -1075,7 +1075,7 @@ dialog:has(.register-layout):not(.wide) .modal-inner{max-width:1040px}
 .anniv-badge sup{font-size:.4em;vertical-align:top;margin-left:2px}
 .anniv-badge span{font-weight:800;font-size:clamp(.58rem,.9vw,.78rem);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
 @keyframes badge-pop{from{opacity:0;transform:rotate(-30deg) scale(.4)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
-@media(max-width:680px){.anniv-badge{top:auto;bottom:122px;right:14px;width:92px}}
+@media(max-width:680px){.anniv-badge{top:62px;bottom:auto;right:14px;width:72px}.anniv-badge b{font-size:1.9rem}.anniv-badge span{font-size:.4rem;letter-spacing:.05em}}
 @media(prefers-reduced-motion:reduce){.hero .confetti,.anniv-badge{animation:none}}
 /* ===== Podium prizes ===== */
 .prizes{background:#f3f2f0;padding-block:clamp(48px,5vw,84px) clamp(54px,5.5vw,92px);position:relative;overflow:hidden}
@@ -1109,15 +1109,8 @@ dialog:has(.register-layout):not(.wide) .modal-inner{max-width:1040px}
 /* ===== Celebration theme: the whole site ===== */
 html[data-theme=celebration]{--accent:#c8101e}
 html[data-theme=celebration] body{background-color:#fffaf0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg opacity='.5'%3E%3Crect x='30' y='44' width='12' height='5' rx='2' fill='%23f2b134' transform='rotate(24 36 46)'/%3E%3Ccircle cx='140' cy='90' r='3.5' fill='%23ff5a62'/%3E%3Crect x='250' y='40' width='11' height='5' rx='2' fill='%236fd3c0' transform='rotate(-30 255 42)'/%3E%3Ccircle cx='320' cy='150' r='3' fill='%23f2b134'/%3E%3Crect x='70' y='200' width='12' height='5' rx='2' fill='%238d7bff' transform='rotate(50 76 202)'/%3E%3Ccircle cx='200' cy='250' r='3.5' fill='%23f2b134'/%3E%3Crect x='290' y='300' width='12' height='5' rx='2' fill='%23ff5a62' transform='rotate(-15 296 302)'/%3E%3Ccircle cx='40' cy='320' r='3' fill='%236fd3c0'/%3E%3C/g%3E%3C/svg%3E")}
-html[data-theme=celebration] header{border-bottom:2px solid #f2b134}
-html[data-theme=celebration] header:after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;z-index:2;
- background:
-  linear-gradient(#f2b134,#f2b134) 0 0/100% 2px no-repeat,
-  conic-gradient(from 130deg at 18px 0,#f2b134 0 100deg,transparent 0) 0 0/144px 16px repeat-x,
-  conic-gradient(from 130deg at 54px 0,#ff4f58 0 100deg,transparent 0) 0 0/144px 16px repeat-x,
-  conic-gradient(from 130deg at 90px 0,#4fc3ad 0 100deg,transparent 0) 0 0/144px 16px repeat-x,
-  conic-gradient(from 130deg at 126px 0,#8d7bff 0 100deg,transparent 0) 0 0/144px 16px repeat-x;
- filter:drop-shadow(0 3px 3px #0003)}
+html[data-theme=celebration] header{border-bottom:2px solid #f2b134;box-shadow:0 1px 0 #ffe9a8 inset}
+html[data-theme=celebration] header:after{content:"";position:absolute;left:0;right:0;top:100%;height:34px;pointer-events:none;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='34'%3E%3Cpath d='M-2 2.5 Q37.5 21 75 2.5 Q112.5 21 152 2.5' fill='none' stroke='%23d9a53a' stroke-width='1.6'/%3E%3Cpath d='M12 10 L26 10 L26 28 L19 22 L12 28Z' fill='%23f2b134'/%3E%3Cpath d='M12 10 L26 10 L26 13 L12 13Z' fill='%23fff' opacity='.28'/%3E%3Cpath d='M30 12 L44 12 L44 30 L37 24 L30 30Z' fill='%23e8506a'/%3E%3Cpath d='M30 12 L44 12 L44 15 L30 15Z' fill='%23fff' opacity='.28'/%3E%3Cpath d='M49 10 L63 10 L63 28 L56 22 L49 28Z' fill='%233fb6a0'/%3E%3Cpath d='M49 10 L63 10 L63 13 L49 13Z' fill='%23fff' opacity='.28'/%3E%3Cpath d='M87 10 L101 10 L101 28 L94 22 L87 28Z' fill='%238d7bff'/%3E%3Cpath d='M87 10 L101 10 L101 13 L87 13Z' fill='%23fff' opacity='.28'/%3E%3Cpath d='M105 12 L119 12 L119 30 L112 24 L105 30Z' fill='%23f2b134'/%3E%3Cpath d='M105 12 L119 12 L119 15 L105 15Z' fill='%23fff' opacity='.28'/%3E%3Cpath d='M124 10 L138 10 L138 28 L131 22 L124 28Z' fill='%23e8506a'/%3E%3Cpath d='M124 10 L138 10 L138 13 L124 13Z' fill='%23fff' opacity='.28'/%3E%3Ccircle cx='75' cy='2.5' r='3' fill='%23f2b134'/%3E%3Ccircle cx='0' cy='2.5' r='3' fill='%23f2b134'/%3E%3C/svg%3E") 0 0/150px 34px repeat-x;filter:drop-shadow(0 3px 2px #0003)}
 html[data-theme=celebration] nav a[aria-current]:after{background:#f2b134;box-shadow:0 0 14px #f2b134}
 html[data-theme=celebration] .my-entry{border-color:#f2b134aa}
 html[data-theme=celebration] .partners{background:linear-gradient(180deg,#fff,#fff6dc);border-bottom:1px solid #f2d994}
@@ -1144,11 +1137,16 @@ html[data-theme=celebration] .faq{border-top-color:#f2d994}
 html[data-theme=celebration] details{border-top-color:#f2d99488}
 html[data-theme=celebration] summary:hover{color:#b87a05}
 
-/* confetti shower */
-.confetti-burst{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
-.confetti-burst i{position:absolute;top:-24px;opacity:0;animation:confetti-fall var(--t,4s) var(--d,0s) cubic-bezier(.3,.2,.6,1) forwards}
-@keyframes confetti-fall{0%{opacity:1;transform:translate(0,0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),105vh) rotate(var(--r))}}
-@media(prefers-reduced-motion:reduce){.confetti-burst{display:none}}
+/* poppers falling continuously behind the page */
+.confetti-rain{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+.confetti-rain .pc{position:absolute;top:-28px;width:var(--w);height:var(--h);border-radius:2px;opacity:0;will-change:transform;
+ animation:pop-fall var(--t) var(--d) linear infinite,pop-flip var(--f) ease-in-out infinite alternate}
+.confetti-rain .s1{border-radius:50%;height:var(--w)}
+.confetti-rain .s2{width:calc(var(--w)*.5);height:calc(var(--h)*1.4);border-radius:3px}
+.confetti-rain .s3{width:0;height:0;background:none!important;border-left:calc(var(--w)*.6) solid transparent;border-right:calc(var(--w)*.6) solid transparent;border-bottom:calc(var(--h)*.9) solid currentColor;border-radius:0}
+@keyframes pop-fall{0%{opacity:0;transform:translate(0,0) rotate(0)}6%{opacity:.95}88%{opacity:.95}100%{opacity:0;transform:translate(var(--x),108vh) rotate(var(--r))}}
+@keyframes pop-flip{from{scale:1 1}to{scale:.35 1}}
+@media(prefers-reduced-motion:reduce){.confetti-rain{display:none}}
 
 /* ===== Extra site themes (Super Admin picks one in Branding) ===== */
 /* Each theme sets an accent, page tint, heading shape and button style on top of the base design. */
@@ -1383,3 +1381,69 @@ html[data-theme=t-forest] .podium .gold .step-block{background:linear-gradient(1
 .theme-choice{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .theme-swatch{display:flex;height:34px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #0002}
 .theme-swatch i{flex:1}.theme-swatch i:nth-child(2){flex:1.4}
+
+/* ===== Big poppers (podium arrival, Instagram welcome) ===== */
+.popper-burst{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
+.bp{position:absolute;bottom:-8px;width:var(--w);height:var(--h);border-radius:2px;opacity:0;will-change:transform;animation:bp-shoot var(--t) var(--d) both}
+.bp.b1{border-radius:50%;height:var(--w)}
+.bp.b2{width:calc(var(--w)*.45);height:calc(var(--h)*1.6)}
+.bp.b3{width:0;height:0;background:none!important;border-left:calc(var(--w)*.6) solid transparent;border-right:calc(var(--w)*.6) solid transparent;border-bottom:calc(var(--h)*.9) solid currentColor;border-radius:0}
+@keyframes bp-shoot{
+ 0%{opacity:1;transform:translate(0,0) rotate(0);animation-timing-function:cubic-bezier(.1,.7,.3,1)}
+ 32%{opacity:1;transform:translate(var(--dx),calc(var(--dy)*-1)) rotate(calc(var(--rot)*.4));animation-timing-function:cubic-bezier(.45,.05,.7,.8)}
+ 90%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--fx),20px) rotate(var(--rot))}}
+.pop-flash{position:absolute;bottom:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe08a 35%,transparent 70%);opacity:0;animation:pop-flash .6s ease-out}
+.pop-flash.l{left:-60px}.pop-flash.r{right:-60px}
+@keyframes pop-flash{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(2.4)}}
+@media(prefers-reduced-motion:reduce){.popper-burst{display:none}}
+
+/* ===== Instagram welcome: anniversary wish with the club logo ===== */
+.welcome{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:20px;background:radial-gradient(120% 90% at 50% 20%,#3a2a08,#0d0a04 70%);color:#fff;overflow:hidden;animation:welcome-in .5s ease-out both}
+.welcome-rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#f2b13422 0 8deg,transparent 8deg 16deg);animation:rays-spin 40s linear infinite}
+.welcome-card{position:relative;text-align:center;max-width:560px;display:grid;justify-items:center;gap:14px}
+.welcome-logo{position:relative;width:min(46vw,220px);aspect-ratio:1;display:grid;place-items:center;animation:logo-pop 1s .15s cubic-bezier(.2,1.4,.4,1) both}
+.welcome-logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;box-shadow:0 0 0 4px #f2b134,0 0 60px #f2b134aa;position:relative}
+.welcome-logo .ring{position:absolute;inset:-14px;border-radius:50%;border:2px solid #f2b134;opacity:0;animation:logo-ring 2.4s 1s ease-out infinite}
+.welcome-logo .ring.r2{animation-delay:1.8s}
+.welcome-kicker{margin:6px 0 0;font-weight:700;letter-spacing:.24em;text-transform:uppercase;font-size:.8rem;color:#f2c260;animation:welcome-rise .7s .7s both}
+.welcome-title{margin:0;font:400 clamp(2.6rem,9vw,5.2rem)/1 Anton,Impact,sans-serif;text-transform:uppercase;background:linear-gradient(180deg,#fff3c4,#f2b134 60%,#c98a0c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #f2b13455);animation:welcome-rise .8s .9s both}
+.welcome-title sup{font-size:.45em;vertical-align:top}
+.welcome-wish{margin:0;color:#f1e6cc;font-size:clamp(1rem,2.6vw,1.2rem);line-height:1.6;max-width:44ch;animation:welcome-rise .8s 1.2s both}
+.welcome-go{margin-top:10px;font-size:1.05rem;padding:15px 32px;animation:welcome-rise .8s 1.5s both}
+@keyframes welcome-in{from{opacity:0}to{opacity:1}}
+@keyframes rays-spin{to{transform:rotate(360deg)}}
+@keyframes logo-pop{from{opacity:0;transform:scale(.3) rotate(-14deg)}to{opacity:1;transform:none}}
+@keyframes logo-ring{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes welcome-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.welcome,.welcome-rays,.welcome-logo,.welcome-logo .ring,.welcome-kicker,.welcome-title,.welcome-wish,.welcome-go{animation:none}.welcome-logo .ring{display:none}}
+
+/* popper show: stars, hearts, streamers, fireworks, glitter */
+.bp.star,.bp.heart{width:auto;height:auto;border-radius:0;font-size:calc(var(--h)*1.15);line-height:1;font-style:normal;text-shadow:0 2px 6px #0003}
+.bp.streamer{border-radius:6px;transform-origin:50% 0;animation-name:bp-streamer;width:var(--w);filter:drop-shadow(0 2px 3px #0003)}
+@keyframes bp-streamer{
+ 0%{opacity:1;transform:translate(0,0) rotate(0) skewX(0);animation-timing-function:cubic-bezier(.1,.7,.3,1)}
+ 30%{opacity:1;transform:translate(var(--dx),calc(var(--dy)*-1)) rotate(calc(var(--rot)*.3)) skewX(18deg);animation-timing-function:ease-in-out}
+ 55%{transform:translate(calc(var(--dx)*1.1),calc(var(--dy)*-.55)) rotate(calc(var(--rot)*.5)) skewX(-20deg)}
+ 85%{opacity:1;transform:translate(calc(var(--fx)*.9),calc(var(--dy)*-.05)) rotate(calc(var(--rot)*.8)) skewX(16deg)}
+ 100%{opacity:0;transform:translate(var(--fx),20px) rotate(var(--rot)) skewX(0)}}
+.fw{position:absolute;width:7px;height:7px;border-radius:50%;opacity:0;box-shadow:0 0 10px 2px currentColor;animation:fw-spark 1.5s var(--d) cubic-bezier(.1,.7,.3,1) both}
+@keyframes fw-spark{0%{opacity:1;transform:translate(0,0) scale(1.3)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 70px)) scale(.3)}}
+.fw-ring{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid;border-radius:50%;opacity:0;animation:fw-ring .9s var(--d) ease-out both}
+@keyframes fw-ring{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(9)}}
+.glit{position:absolute;top:-10px;width:5px;height:5px;border-radius:50%;opacity:0;box-shadow:0 0 6px 1px #ffd45e;animation:glit-fall var(--t) var(--d) linear both}
+@keyframes glit-fall{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),104vh)}}
+
+/* rockets: launch from the bottom, crack open below the top bar */
+.rocket{position:absolute;bottom:-30px;width:8px;height:26px;margin-left:-4px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#fff,#ffd45e);opacity:0;animation:rocket-up var(--fl) var(--d) cubic-bezier(.25,.6,.35,1) both}
+.rocket:before{content:"";position:absolute;left:50%;top:100%;width:5px;height:90px;transform:translateX(-50%);border-radius:0 0 4px 4px;background:linear-gradient(180deg,#ffb23a,#ff6a1f66 45%,transparent)}
+.rocket:after{content:"";position:absolute;left:50%;top:100%;width:16px;height:16px;margin:-6px 0 0 -8px;border-radius:50%;background:radial-gradient(circle,#fff,#ffcf5a 40%,transparent 70%)}
+@keyframes rocket-up{0%{opacity:1;transform:translate(0,0)}85%{opacity:1}100%{opacity:0;transform:translate(var(--sx),calc(var(--rise)*-1))}}
+.fw-flash{position:absolute;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe9a8 25%,transparent 65%);opacity:0;animation:fw-flash .5s var(--d) ease-out both}
+@keyframes fw-flash{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.8)}}
+.fw{width:8px;height:8px;margin:-4px 0 0 -4px;animation-duration:1.8s}
+.fw-ring{width:34px;height:34px;margin:-17px 0 0 -17px}
+
+/* Join the celebration: a soft curved pill */
+.welcome-go{border-radius:999px;padding:16px 42px;border:2px solid #fff3c4;background:linear-gradient(180deg,#ffe28a,#e9a319);color:#2a1700;font-weight:800;letter-spacing:.01em;box-shadow:0 0 0 6px #f2b13426,0 18px 34px -12px #f2b134bb,inset 0 2px 0 #fff8}
+.welcome-go:hover{transform:translateY(-2px);box-shadow:0 0 0 9px #f2b13433,0 22px 40px -12px #f2b134dd,inset 0 2px 0 #fff8}
