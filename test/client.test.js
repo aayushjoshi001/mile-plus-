@@ -92,8 +92,8 @@ async function run(t,width,personal=false){
  await click('[aria-label="Register for 10K"]');
  assert.equal(d.querySelector('.pick-card .scene h3').textContent,'10K');
  const fill=(sel,v)=>{const el=d.querySelector(sel);el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}))};
- fill('[name=name]','Demo Runner');fill('[name=phone]','9800000000');
- await click('dialog .primary');
+ await click('.next-step');fill('[name=name]','Demo Runner');fill('[name=phone]','9800000000');fill('[name=email]','demo@example.test');
+ await click('dialog form .primary');
  const image=await find('.qr img');
  const decoded=await loadImage(image.src);
  const c=createCanvas(660,660).getContext('2d');c.drawImage(decoded,0,0);
@@ -101,14 +101,13 @@ async function run(t,width,personal=false){
  if(personal){
   assert.equal(code.data,'TEST-ONLY-SAMPLE-PERSONAL-CODE');
   const note=d.querySelector('.copy-note').textContent.trim();
-  assert.match(note,/^MP[A-F0-9]{10}$/);
+  assert.match(note,/^MP[A-HJ-NP-Z2-9]{6}$/);
   await click('dialog .x');await click('footer button');await click('.tabs button:nth-child(2)');
   assert.equal(d.querySelector('.gateway,.statement-box'),null);
   await click('dialog .x');await click('.my-entry');await click('.ticket-card');
  }
  assert.equal(d.querySelector('.ticket-pass'),null);
- await click('.report-box .primary');assert.equal(d.querySelector('.report-box[role=status]'),null);
- fill('.report-box [name=remark]','MP remark');await click('.report-box .primary');await find('.report-box[role=status]');
+ await click('.report-box .primary');await find('.report-box[role=status]');
  assert.equal(d.querySelector('.ticket-pass'),null);
  await click('dialog .x');await click('footer button');await click('.tabs button:nth-child(5)');
  assert.match((await find('.runner')).textContent,/Demo Runner/);

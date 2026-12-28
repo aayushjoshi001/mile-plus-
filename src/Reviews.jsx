@@ -9,7 +9,7 @@ export function ReportPayment({entry,access,request,refresh}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState(false);
  async function report(e){
   e.preventDefault();if(busy)return;
-  const data=new FormData(e.currentTarget),transaction=data.get('transaction'),remark=data.get('remark');
+  const data=new FormData(e.currentTarget),transaction=data.get('transaction')||'',remark=entry.prn;
   setBusy(true);setError('');
   try{
    await request('report',{...access,transaction,remark,confirm:true});
@@ -18,10 +18,8 @@ export function ReportPayment({entry,access,request,refresh}){
  }
  if(sent||entry.review==='waiting')return <div className="report-box" role="status"><Clock3/><h3>Payment under review</h3><p>Your request is in the admin queue. An admin will check your {entryLabel(entry)} payment of {money(entry.fee)}. You can close this screen and check My ticket later.</p><b>Keep your receipt. Please don’t pay again.</b></div>
  return <form className="report-box" onSubmit={report}>
-  {entry.review==='check'?<p role="alert" className="error">The club couldn’t match your payment. Check the ID on your receipt or contact the organizer. Don’t pay again.</p>:<h3>Already paid?</h3>}
-  <label>Remark you typed in the payment<input name="remark" required autoComplete="off" placeholder={entry.prn} maxLength={80}/></label>
-  <label>Fonepay transaction ID {entry.review!=='check'&&<small>(optional)</small>}<input name="transaction" required={entry.review==='check'} autoComplete="off" placeholder="ID on your payment receipt" minLength={4} maxLength={80}/></label>
-  <p className="small muted">Confirm only after sending {money(entry.fee)} for the {entryLabel(entry)}. The club will check its receiving account.</p>
+  {entry.review==='check'?<p role="alert" className="error">The club couldn’t match your payment. Check the ID on your receipt or contact the organizer. Don’t pay again.</p>:null}
+  {entry.review==='check'&&<label>Fonepay transaction ID<input name="transaction" required autoComplete="off" placeholder="ID on your payment receipt" minLength={4} maxLength={80}/></label>}
   {error&&<p role="alert" className="error">{error}</p>}
   <button className="button primary full" disabled={busy}><Check size={18}/>{busy?'Submitting…':'Confirm payment & register'}</button>
  </form>

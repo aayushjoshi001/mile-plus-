@@ -14,7 +14,7 @@ import {ConfettiRain,Prizes,PopperBurst,Welcome} from './Celebrate.jsx';
 import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
-  ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck, Compass, ChevronDown, Clapperboard, TriangleAlert, Wallet} from 'lucide-react';
+  ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck, Compass, ChevronDown, ChevronLeft, Clapperboard, TriangleAlert, Wallet} from 'lucide-react';
 import {artUrl,defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
 
 const $=document.getElementById('app');
@@ -139,10 +139,11 @@ function ErrorText({text}){return text?<p role="alert" className="error">{text}<
 function Spinner(){return <LoaderCircle className="spin" size={20} aria-label="Loading"/>}
 function Registration({config,initial,showEntry}){
  const {event,mode,member}=config,races=categories(event);
- const [chosen,setChosen]=useState(initial), [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [chosen,setChosen]=useState(initial), [busy,setBusy]=useState(false),[error,setError]=useState(''),[step,setStep]=useState(0);
  const [token]=useState(newToken);
  async function submit(e){
   e.preventDefault();if(busy)return;setBusy(true);setError('');
+  dispatchEvent(new CustomEvent('mp-warn',{detail:'Enter your registration code in the payment remarks, or your payment will be invalid.'}));
   const form=Object.fromEntries(new FormData(e.currentTarget));
   try{
     const data=await request('start',{...form,token,fee:event.fees[chosen],mode,distance:races[chosen].km,categoryId:races[chosen].id,categoryVersion:JSON.stringify([races[chosen],event.times[chosen]])});
@@ -151,7 +152,7 @@ function Registration({config,initial,showEntry}){
   }catch(ex){setError(ex.message);setBusy(false)}
  }
  const r=races[chosen];
- return <div className={'register-layout c'+artIndex(r)}>
+ return <div className={'register-layout c'+artIndex(r)+' step'+step}>
   <aside className={'race-card pick-card c'+artIndex(r)} aria-label={'Selected category: '+titleFor(r)}>
    <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
    <div className="card-body">
@@ -160,14 +161,16 @@ function Registration({config,initial,showEntry}){
      <div><span><Clock3 size={16}/>Start time</span><strong>{time(event.times[chosen])}</strong></div>
     </div>
     <Details item={r}/>
+    <button type="button" className="button full primary next-step" onClick={()=>setStep(1)}>Next<ChevronRight size={19}/></button>
    </div>
   </aside>
   <form onSubmit={submit}>
+  <button type="button" className="step-back" onClick={()=>setStep(0)}><ChevronLeft size={17}/>{titleFor(r)} · {money(event.fees[chosen])}</button>
   <h3 className="form-title">Your details</h3>
   <label>Full name<input required minLength={2} maxLength={80} name="name" defaultValue={member?.name} placeholder="Runner’s full name" autoComplete="name"/></label>
   <label>Mobile number<div className="phone"><span>+977</span><input type="tel" inputMode="tel" name="phone" defaultValue={member?.phone} required maxLength={10} pattern="9[678][0-9]{8}" title="Enter your 10-digit Nepal mobile number" placeholder="98XXXXXXXX" autoComplete="tel-national"/></div></label>
-  <label>Email address {!config.emailRequired&&<small>(optional)</small>}<input required={!!config.emailRequired} type="email" name="email" defaultValue={member?.email?.slice(0,128)} placeholder="you@example.com" autoComplete="email" maxLength={128}/></label>
-  <p className="muted small">{config.emailRequired?'We’ll email you after the club reviews your payment. You can also check My ticket.':'Check My ticket for the club’s decision after payment.'}</p>
+  <label>Email address<input required type="email" name="email" defaultValue={member?.email?.slice(0,128)} placeholder="you@example.com" autoComplete="email" maxLength={128}/></label>
+  <p className="muted small">We’ll email you the club’s decision. You can also check My ticket.</p>
   {mode==='offline'?<p className="demo">The club has paused payments. Please check back later.</p>:<p className="small muted">Pay by QR and confirm your payment. Your place is reserved only after the admin approves it.</p>}
   <ErrorText text={error}/>
   <button disabled={busy || mode==='offline'} className="button full primary">{busy?<Spinner/>:<QrCode size={19}/>} {busy?'Preparing QR…':'Proceed to payment · '+money(event.fees[chosen])}</button>
@@ -206,6 +209,11 @@ function TicketSummary({entry,event}){
   <dl className="ticket-facts">{rows.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
  </div>
 }
+function WarnToast(){
+ const [msg,setMsg]=useState('');
+ useEffect(()=>{let t;const on=e=>{setMsg(e.detail);clearTimeout(t);t=setTimeout(()=>setMsg(''),4000)};addEventListener('mp-warn',on);return()=>{removeEventListener('mp-warn',on);clearTimeout(t)}},[]);
+ return msg?<div className="warn-toast" role="alert"><TriangleAlert size={22}/><span><b>Important</b>{msg}</span></div>:null
+}
 function Checkout({initial,access,event,onClose}){
  const [entry,setEntry]=useState(initial),[qr,setQr]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const lock=useRef(false);
@@ -232,8 +240,10 @@ function Checkout({initial,access,event,onClose}){
   if(entry.qr)QRCode.toDataURL(entry.qr,{width:660,margin:4,errorCorrectionLevel:'M'}).then(setQr).catch(()=>setError('Unable to display the QR. Open My ticket and retry.'));
  },[entry.qr]);
  const date=prettyDate(event.date,true);
- return <Modal title={pending?(entry.review?'Your ticket · payment review':'Your ticket · payment'):mode==='live'?'Your ticket':'Test ticket'} onClose={onClose}>
+ const paying=pending&&personal&&!entry.review&&!!entry.qr;
+ return <Modal title={paying?'Pay & register':pending?(entry.review?'Your ticket · payment review':'Your ticket · payment'):mode==='live'?'Your ticket':'Test ticket'} onClose={onClose}>
    <div className="checkout">
+    {paying?<PersonalCheckout simple entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<>
     <TicketSummary entry={entry} event={event}/>
     {pending?<><div className="pay-amount"><strong>{money(fee)}</strong><span>{entryLabel(entry)} · {name}</span></div>
       {personal?<PersonalCheckout entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<p className="demo">This old checkout is closed. If you already paid, contact the club with this reference before paying again.</p>}
@@ -248,6 +258,7 @@ function Checkout({initial,access,event,onClose}){
       <button className="button full outline" onClick={onClose}>Done</button>
      </>}
      <Details item={{includes:entry.category_includes,description:entry.category_description}}/>
+    </>}
     </div>
  </Modal>
 }
@@ -320,7 +331,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
  const rows=(filter==='review'?waiting:filter==='paid'?confirmed:filter==='all'?selectedEntries:selectedEntries.filter(e=>filter==='test'?e.mode!=='live':e.status==='pending'&&e.mode==='live'));
  const allWaiting=entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live');
  const approvals=waiting.filter(e=>e.mode==='live').sort((a,b)=>new Date(a.reported_at)-new Date(b.reported_at));
- const card=r=><div className="runner" key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}><span className="runner-category"><i/>{entryLabel(r)}</span><b>{r.name}</b><strong>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':'Pending'} · {money(r.fee)}</strong><span>{r.phone} {r.email}</span><small>{r.beacon&&'Beacon #'+String(r.beacon).padStart(4,'0')+' · '}{r.prn}{r.trace&&' · '+r.trace}</small><Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/></div>;
+ const card=r=><div className="runner" key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}><span className="runner-category"><i/>{entryLabel(r)}</span><b>{r.name}</b><code className="runner-code" title="Code the runner types in payment remarks">{r.prn}</code><strong>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':'Pending'} · {money(r.fee)}</strong><span>{r.phone} {r.email}</span><small>{r.beacon&&'Beacon #'+String(r.beacon).padStart(4,'0')}{r.trace&&' · '+r.trace}</small><Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/></div>;
  function download(){
   function cell(v){let s=String(v??'');return '"'+(/^[\s=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'}
   const csv=[Object.keys(rows[0]).join(','),...rows.map(r=>Object.entries(r).map(([key,val])=>cell(key.endsWith('_at')&&val?new Date(val).toISOString():val)).join(','))].join('\r\n');
@@ -349,10 +360,14 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     <div className="totals"><span>{confirmed.length} paid {confirmed.length===1?'entry':'entries'}</span><span>{money(confirmed.reduce((n,r)=>n+r.fee,0))} collected</span></div>
     <div className="controls runner-controls"><select aria-label="Filter entries" value={filter} onChange={ev=>setFilter(ev.target.value)}><option value="all">All entries</option><option value="review">Needs review</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="test">Test</option></select>
     <button aria-label="Refresh" title="Refresh payment status" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button>
-    <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button></div>
+    <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button><button disabled={!rows.length} className="button outline mini" onClick={()=>window.print()}><Printer size={17}/>Print</button></div>
     <ErrorText text={error}/>
     <p className="muted small">Only entries you approve count as paid. Confirm the incoming credit in Fonepay before approving.</p>
     {!rows.length?<p className="empty">{busy?'Checking entries…':'No entries in this view.'}</p>:rows.map(card)}
+    <table className="print-sheet"><caption>{event.title} {event.subtitle} · Runners · {new Date().toLocaleDateString('en-GB')}</caption>
+     <thead><tr>{['#','Code','Name','Phone','Email','Category','Beacon','Fee','Status'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+     <tbody>{rows.map((r,i)=><tr key={r.prn} style={{'--fill':categoryColor(event,r.category_id)}}><td>{i+1}</td><td><b>{r.prn}</b></td><td>{r.name}</td><td>{r.phone}</td><td>{r.email}</td><td>{entryLabel(r)}</td><td>{r.beacon?String(r.beacon).padStart(4,'0'):''}</td><td>{money(r.fee)}</td><td>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':r.review==='waiting'?'In review':'Pending'}</td></tr>)}</tbody></table>
+    
    </>}
  </>
 }
@@ -534,6 +549,7 @@ function App(){
   setModal(null)
  };
  return <div id="overview">
+   <WarnToast/>
    {celebrate&&<ConfettiRain/>}
    {burst>0&&<PopperBurst key={burst}/>}
    {celebrate&&known&&<Welcome event={event} onOpen={fireBurst}/>}

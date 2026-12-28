@@ -7,7 +7,7 @@ import {defaults} from '../src/event.js';
 import {setProfile} from '../worker/personal.js';
 const token=()=>randomBytes(32).toString('hex');
 const env=()=>({DB:database(),ORGANIZER_EMAIL:'owner@example.test'});
-const sample=(opts={})=>({name:'Test Runner',phone:'9812345678',email:'',token:token(),distance:5,fee:800,mode:'personal',...opts});
+const sample=(opts={})=>({name:'Test Runner',phone:'9812345678',email:'runner@example.test',token:token(),distance:5,fee:800,mode:'personal',...opts});
 const owner={'oai-authenticated-user-id':'owner1','oai-authenticated-user-email':'owner@example.test'};
 async function call(env,endpoint,data,headers={}){
  const request=new Request('https://example.test/api/'+endpoint,{method:data?'POST':'GET',headers:{'content-type':'application/json',...headers},body:data?JSON.stringify(data):undefined});

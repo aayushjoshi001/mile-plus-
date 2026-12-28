@@ -454,7 +454,7 @@ test('Mobile runner submits, organizer reviews by tier, and runner sees the appr
  const order=await call('start',runner,registration());
  const mobile=await view(t,get,runner,360,'#entries');
  await mobile.click('.ticket-card');
- await mobile.fill('.report-box [name=remark]','MP remark');await mobile.fill('.report-box [name=transaction]','TXN12345');await mobile.click('.report-box .primary');
+ await mobile.click('.report-box .primary');
  assert.match((await mobile.find('.report-box[role=status]')).textContent,/under review/);
  const panel=await view(t,get,dev,1280,'#reviews');
  await panel.find('.review-box');

@@ -15,7 +15,7 @@ function site(){
  };
 }
 const qr={action:'configure',confirm:true,payee:'Example Club',payload:'STATIC-SYNTHETIC-NOT-PAYABLE'};
-const form={name:'Sample Runner',distance:5,phone:'9800000000',fee:800,mode:'personal',token:'e'.repeat(64)};
+const form={name:'Sample Runner',distance:5,phone:'9800000000',email:'runner@example.test',fee:800,mode:'personal',token:'e'.repeat(64)};
 test('No scheduled approver, no automatic checkout, offline until the club sets a static QR',async()=>{
  const call=site();
  assert.equal(worker.scheduled,undefined);

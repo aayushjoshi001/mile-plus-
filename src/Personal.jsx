@@ -1,4 +1,5 @@
 import {ReportPayment} from './Reviews.jsx';
+import {entryLabel} from './event.js';
 import {useState,useRef} from 'react';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
@@ -21,12 +22,20 @@ async function readQr(file){
   return {preview,payload:code.data};
  }finally{URL.revokeObjectURL(url)}
 }
-export function PersonalCheckout({entry,access,request,refresh,qr,busy,check}){
+export function PersonalCheckout({entry,access,request,refresh,qr,busy,check,simple}){
  const [copied,setCopied]=useState(false);
  async function copy(){
   try{await navigator.clipboard.writeText(entry.prn);setCopied(true);setTimeout(()=>setCopied(false),2000)}
   catch{window.prompt('Copy your payment note',entry.prn)}
  }
+ if(simple)return <div className="personal pay-simple">
+  <p className="pay-cat"><b>{entryLabel(entry)}</b><span>{entry.name}</span></p>
+  <div className="qr">{qr?<img src={qr} alt="Organizer’s Fonepay receiving QR"/>:'Preparing QR…'}</div>
+  <p className="pay-payee">Pay to <strong>{entry.payee}</strong></p>
+  <div className="pay-total"><span>Amount to pay</span><strong>{'NPR '+entry.fee.toLocaleString('en-US')}</strong></div>
+  <div className="note-box"><small>Enter this code in payment remarks</small><button className="copy-note" title="Copy code" onClick={copy}>{entry.prn}{copied?<Check size={18}/>:<Copy size={18}/>}</button></div>
+  <ReportPayment key="new" {...{entry,access,request,refresh}}/>
+ </div>
  return <div className="personal">
   {entry.review?null:entry.qr?
    <><div className="qr">{qr?<img src={qr} alt="Organizer’s Fonepay receiving QR"/>:'Preparing QR…'}</div>

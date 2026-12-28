@@ -55,13 +55,22 @@ async function rateLimit(request,db){
   const row=await get(db,'INSERT INTO attempts VALUES (?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count',key,Date.now()+period);
   return row.count>40;
 }
-async function start(request,env,config,body,access,ownerId){
+// A short code per runner, typed into the payment remarks so the admin can match the payment. No 0/O/1/I mix-ups.
+const codeLetters='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function newCode(db){
+  for(let i=0;i<10;i++){
+    const code='MP'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>codeLetters[b%32]).join('');
+    if(!await get(db,'SELECT 1 AS found FROM entries WHERE prn=?',code))return code;
+  }
+  throw Error('Could not create a registration code.');
+}
+async function start(request,env,config,body,access,ownerId,memberEmail=''){
   const db=env.DB, profile=await getProfile(db), current=checkoutMode(profile);
   if(current==='offline')return fail('Payments are unavailable. Please check back later.',503);
   const existing=await get(db,'SELECT * FROM entries WHERE access_hash=?', access);
   if(existing)return existing.owner_id===ownerId?reply(entryView(existing,profile)):fail('Entry not found.',404);
   if (!isOpen(config))return fail('Registration is closed.',409);
-  const name=str(body.name),phone=str(body.phone).replace(/[\s-]/g,'').replace(/^(\+?977)(?=9\d{9}$)/,''),email=str(body.email);
+  const name=str(body.name),phone=str(body.phone).replace(/[\s-]/g,'').replace(/^(\+?977)(?=9\d{9}$)/,''),email=str(body.email)||str(memberEmail);
   const list=categories(config);
   const index=list.findIndex(r=>r.id===(body.categoryId??String(body.distance))&&r.km===body.distance);
   const category=list[index];
@@ -69,11 +78,11 @@ async function start(request,env,config,body,access,ownerId){
   if(category&&body.categoryId&&body.categoryVersion!==undefined&&body.categoryVersion!==JSON.stringify([category,config.times[index]]))return fail('Category details changed. Refresh before registering.',409);
   if(index<0 || name.length<2 || name.length>80 || !/\p{L}/u.test(name) || !/^9[678]\d{8}$/.test(phone) ||
     email.length>128 || (email && !validEmail(email)))return fail('Check your name, Nepal mobile number and email address.');
-  if(!email&&await runnerMail(env))return fail('Enter your email to receive the registration decision.');
+  if(!email)return fail('Enter your email address to continue.');
   const fee=config.fees[index];
   if(body.fee!==fee||body.mode!==current)return fail('The price or payment mode changed. Refresh this page to see the current options.',409);
   if(await rateLimit(request,db))return fail('Too many registrations. Wait a few minutes before trying again.',429);
-  const prn='MP'+hex(crypto.getRandomValues(new Uint8Array(5))).toUpperCase();
+  const prn=await newCode(db);
   await mutate(db,`INSERT INTO entries (prn,access_hash,mode,merchant,name,email,phone,distance,fee,created_at,channel,owner_id,artwork,category_id,category_name,category_time,category_description,category_includes,beacon_image,beacon)
     VALUES (?,?,'live',?,?,?,?,?,?,?,'personal',?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(beacon),0)+1 FROM entries)) ON CONFLICT(access_hash) DO NOTHING`,
     prn,access,profile.account_key,name,email,phone,body.distance,fee,Date.now(),ownerId,category.artwork,category.id,category.name,config.times[index],category.description,category.includes,category.beaconImage||null);
@@ -210,7 +219,7 @@ export async function api(request,ownerEnv,ctx){
   }else{
     if(typeof body.token!=='string'||!/^[a-f0-9]{64}$/.test(body.token))return fail('Invalid entry key.',400);
     const access=await hash(body.token);
-    if(path==='/api/start')return start(request,env,await settings(db),body,access,user?.id??null);
+    if(path==='/api/start')return start(request,env,await settings(db),body,access,user?.id??null,user?.email);
     row=await get(db,'SELECT * FROM entries WHERE access_hash=?',access);
   }
   if(!row||(row.owner_id!==null&&row.owner_id!==user?.id))return fail('Entry not found.',404);
