@@ -162,6 +162,12 @@ dialog.album-details{width:min(94%,940px);border-radius:17px}
 .faq{border-top:1px solid var(--line)}
 footer .wrap{min-height:108px}
 footer p{color:#ccc;font-size:.9375rem}
+.policy{max-width:760px;padding:40px 0 72px}
+.policy h1{font:400 clamp(2.4rem,7vw,3.6rem)/1.1 Anton,sans-serif;text-transform:uppercase;margin:22px 0 8px}
+.policy h2{font-size:1.3rem;margin:32px 0 8px}
+.policy p,.policy li{margin-top:10px;line-height:1.6}
+.policy ul{margin:0;padding-left:22px}
+.policy p a{color:var(--accent);text-decoration:underline}
 footer .text-link:hover,.film .ig:hover,.album .ig:hover{color:#ff7075}
 dialog.film,dialog.album{background:#171717;color:#fff;max-height:96dvh;border-radius:15px}
 dialog.film{width:min(95%,calc(42dvh + 20px),470px)}

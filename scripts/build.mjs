@@ -5,7 +5,7 @@ import {dirname} from 'node:path';
 import {security} from '../worker/headers.js';
 const files={};
 for (const [path,mime,source] of [
-  ['/mobile','text/html; charset=utf-8','src/mobile.html'],['/','text/html; charset=utf-8','src/page.html'],['/style.css','text/css','src/style.css'],
+  ['/mobile','text/html; charset=utf-8','src/mobile.html'],['/','text/html; charset=utf-8','src/page.html'],['/privacy','text/html; charset=utf-8','src/privacy.html'],['/style.css','text/css','src/style.css'],
   ...['distance-5','distance-10','distance-21','chitwan-run','city','high-five','start','streets','briefing','warmup','meetup','friends','circle','stretch','film',
       'partners','arrival','outside','smiles','huddle','lineup','finishers','prize-one','prize-two','prize-three']
     .map(name=>['/'+name+'.webp','image/webp','assets/'+name+'.webp']),

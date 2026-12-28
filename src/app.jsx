@@ -457,7 +457,7 @@ function App(){
     <Albums albums={albums} photos={photos} open={openAlbum} failed={albumError} retry={loadAlbums} instagram={<InstagramLink/>}/>
     <Faq config={config}/>
    </main>
-   <footer><div className="wrap"><Logo/><p>{event.title} {event.subtitle} · {event.date.slice(0,4)}</p>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer'})}><Settings2 size={18}/>Organizer</button>:config.signedIn!==undefined&&<button className="text-link" onClick={profile}>{member?'My profile':'Sign in'}</button>}</div></footer>
+   <footer><div className="wrap"><Logo/><p>{event.title} {event.subtitle} · {event.date.slice(0,4)}</p><a className="text-link" href="/privacy">Privacy policy</a>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer'})}><Settings2 size={18}/>Organizer</button>:config.signedIn!==undefined&&<button className="text-link" onClick={profile}>{member?'My profile':'Sign in'}</button>}</div></footer>
    {modal?.id==='profile'&&<Profile races={races} Modal={Modal} close={close} member={member} request={request} entries={myEntries}
      update={next=>setConfig(old=>({...old,member:next}))} runnerAuth={config.runnerAuth} offline={config.signedIn===undefined}
      register={canRegister?()=>register(preferred):null} manage={tab=>setModal({id:'organizer',tab})} tokens={saved()} forget={forget}/>}
