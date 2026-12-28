@@ -1,4 +1,5 @@
-// Only organizer uploads reach the bucket. Each album stores a bounded, ordered
+import {photoStore,storageFull} from './photos.js';
+// Only organizer uploads are stored. Each album stores a bounded, ordered
 // list of IDs. The first photo is the public cover and can be changed later.
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const fail=(error,status=400)=>reply({error},status);
@@ -23,13 +24,12 @@ const publicRow=row=>({link:row.link,photos:JSON.parse(row.photos)});
 async function readPhoto(env,v,id){
   const found=await env.DB.prepare('SELECT 1 FROM club_albums, json_each(photos) WHERE volume=? AND value=?').bind(v,id).first();
   if(!found)return fail('Photo not found.',404);
-  const item=await env.BUCKET?.get(key(v,id));
+  const item=await photoStore(env).get(key(v,id));
   if(!item)return fail('Photo not found.',404);
-  return new Response(item.body,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, max-age=300',
+  return new Response(item,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, max-age=300',
     'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
 }
 async function upload(req,env,volume){
-  if(!env.BUCKET)return fail('Photo storage is unavailable. You can still add a link.',503);
   if(req.headers.get('Content-Type')!=='image/jpeg')return fail('Choose a photo.');
   if(Number(req.headers.get('Content-Length'))>maxSize)return fail('Photo is too large.',413);
   const data=new Uint8Array(await req.arrayBuffer());
@@ -37,15 +37,16 @@ async function upload(req,env,volume){
   if(data.length<100||data[0]!==255||data[1]!==216||data[2]!==255||data.at(-2)!==255||data.at(-1)!==217)
     return fail('Could not read this image.');
   const id=crypto.randomUUID().replaceAll('-','');
-  const path=key(volume,id);
-  await env.BUCKET.put(path,data,{httpMetadata:{contentType:'image/jpeg'}});
+  const path=key(volume,id),store=photoStore(env);
+  if(await store.full(data.length))return fail(storageFull,507);
+  await store.put(path,data,'image/jpeg');
   let row;
   try{
     row=await env.DB.prepare(`INSERT INTO club_albums(volume,photos) VALUES(?,json_array(?))
       ON CONFLICT(volume) DO UPDATE SET photos=json_insert(photos,'$[#]',?)
       WHERE json_array_length(photos)<80 RETURNING *`).bind(volume,id,id).first();
-  }catch(error){await env.BUCKET.delete(path);throw error}
-  if(!row){await env.BUCKET.delete(path);return fail('Each volume can have up to 80 uploaded photos.',409)}
+  }catch(error){await store.delete(path);throw error}
+  if(!row){await store.delete(path);return fail('Each volume can have up to 80 uploaded photos.',409)}
   return reply(publicRow(row),201);
 }
 export async function albumAPI(request,env,path,organizer){
@@ -81,6 +82,6 @@ export async function albumAPI(request,env,path,organizer){
   const saved=await DB.prepare('UPDATE club_albums SET photos=? WHERE volume=? AND photos=? RETURNING *')
     .bind(JSON.stringify(next),volume,row.photos).first();
   if(!saved)return fail('Another photo changed. Refresh before continuing.',409);
-  if(action==='remove')await env.BUCKET.delete(key(volume,id));
+  if(action==='remove')await photoStore(env).delete(key(volume,id));
   return reply(publicRow(saved));
 }

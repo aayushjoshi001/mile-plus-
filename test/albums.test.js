@@ -192,3 +192,29 @@ test('Mobile viewer loads the same club frontend at three widths and provides sh
   assert.match(await res.text(),/app\.js/);
  }
 });
+
+test('Without a bucket, photos and club images are stored in the database and stay readable after one is connected',async()=>{
+ const env={DB:database(),ORGANIZER_EMAIL:auth['oai-authenticated-user-email']};
+ const call=(path,init={},e=env)=>worker.fetch(new Request(host+path,init),e);
+ const send=(path,body,headers=auth)=>call(path,{method:'POST',body,headers:{...headers,'Content-Type':'image/jpeg'}});
+ const jpg=size=>{const d=new Uint8Array(size);for(let i=0;i<size;i++)d[i]=i*7%251;d.set([255,216,255]);d.set([255,217],size-2);return d};
+ const rows=()=>env.DB.prepare('SELECT count(*) AS n FROM photo_files').first().n;
+ assert.equal((await send('/api/albums/50',jpg(500),{})).status,403);
+ assert.equal((await send('/api/art',jpg(500),{})).status,403);
+ for(const size of [500,900000,900001,2097152]){
+  const body=jpg(size),res=await send('/api/art',body);assert.equal(res.status,201);
+  const {id}=await res.json(),file=await call('/api/art/'+id);
+  assert.equal(file.headers.get('Content-Type'),'image/jpeg');
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()),Buffer.from(body));
+ }
+ const before=rows(),big=jpg(1500000);
+ const {photos:[id]}=await (await send('/api/albums/50',big)).json(),path='/api/albums/50/'+id+'.jpg';
+ assert.deepEqual(Buffer.from(await (await call(path)).arrayBuffer()),Buffer.from(big));
+ const BUCKET={get:async()=>null,put:async()=>{},delete:async()=>{}};
+ assert.equal((await call(path,{},{...env,BUCKET})).status,200);
+ await call('/api/albums',{method:'POST',body:JSON.stringify({action:'remove',volume:50,id}),headers:{...auth,'Content-Type':'application/json'}});
+ assert.equal((await call(path)).status,404);assert.equal(rows(),before);
+ env.DB.prepare("INSERT INTO photo_files VALUES('x',0,350000000,'')").run();
+ assert.equal((await send('/api/albums/50',jpg(500))).status,507);
+ assert.equal((await send('/api/art',jpg(700))).status,507);
+});

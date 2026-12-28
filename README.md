@@ -95,7 +95,7 @@ The [mobile viewer](https://mile-plus-run-club-chitwan.binayak-gaut-6211.chatgpt
 
 Choose **Organizer → Albums**, then a volume or **New volume**. Upload up to 80 images per volume. The browser resizes them to a maximum of 1600 pixels on the longest side. The first upload sets the cover. Use **Set cover** to choose a different uploaded photo. **Remove** requires a second confirmation. You can also add a shared Google Photos album, Google Drive folder or Instagram post. Check external sharing permissions independently.
 
-The Worker stores ordered photo IDs and album links in D1. It uses R2 binding BUCKET for uploaded images. The local development adapter stores test photos under the ignored .preview-photos/ directory.
+The Worker stores ordered photo IDs and album links in D1. Uploaded images go to the R2 binding BUCKET when it is connected, otherwise to the photo_files table in D1, up to 350 MB. The local development adapter stores test photos under the ignored .preview-photos/ directory.
 
 The [Vol. 48 partner poster](https://www.instagram.com/p/DhSSnI6iNRN/) lists five gift partners. The scrolling strip displays People’s Choice Handicrafts, Synergy, Mayo Takeaway, Hair n Shanti and Sip and Drip Threads Nepal. Banner slides advance every six seconds. Both animations have pause controls and start paused for visitors who prefer reduced motion.
 

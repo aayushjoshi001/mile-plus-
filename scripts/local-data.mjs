@@ -22,6 +22,8 @@ export function database(file=':memory:'){
     db.exec(readFileSync('drizzle/0008_categories.sql','utf8'));
   if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='category_images'").get())
     db.exec(readFileSync('drizzle/0009_portals.sql','utf8'));
+  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='photo_files'").get())
+    db.exec(readFileSync('drizzle/0010_photo_files.sql','utf8'));
   return {prepare(sql){
     const stmt=db.prepare(sql);let args=[];
     return {bind(...values){args=values;return this},first(){return stmt.get(...args)||null},all(){return {results:stmt.all(...args)}},run(){return {meta:stmt.run(...args)}}}

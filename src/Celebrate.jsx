@@ -83,27 +83,18 @@ export function PopperBurst({onEnd}){
  return <div className="popper-burst" aria-hidden="true"><b className="pop-flash l"/><b className="pop-flash r"/>{pieces}</div>
 }
 
-// Opens once per visit on the home page, or for anyone arriving from Instagram. ?welcome=1 always opens it.
+// Opens on every load of the home page. ?welcome=1 opens it anywhere.
 // Read on load, because sign-in removes its own values from the address. Those and direct links go straight in.
-const plainHome=(()=>{
- try{
-  const q=new URLSearchParams(location.search);
-  return ['','#overview'].includes(location.hash)&&!['code','error','error_code','phone'].some(k=>q.has(k));
- }catch{return false}
-})();
-export function fromInstagram(){
+const welcomes=(()=>{
  try{
   const q=new URLSearchParams(location.search);
   if(q.get('welcome')==='1')return true;
-  const src=(q.get('from')||q.get('utm_source')||q.get('ref')||'').toLowerCase();
-  return /insta|^ig$/.test(src)||/instagram\.com/i.test(document.referrer)||/Instagram/i.test(navigator.userAgent);
+  return ['','#overview','#distances','#prizes','#race-day','#albums','#faq'].includes(location.hash)&&
+   !['code','error','error_code','phone'].some(k=>q.has(k));
  }catch{return false}
-}
+})();
 export function Welcome({event,onOpen}){
- const [open,setOpen]=useState(()=>{
-  try{if(!plainHome&&!fromInstagram())return false;if(new URLSearchParams(location.search).get('welcome')!=='1'&&sessionStorage.getItem('mp-welcome'))return false;sessionStorage.setItem('mp-welcome','1')}catch{return false}
-  return true;
- });
+ const [open,setOpen]=useState(welcomes);
  const year=/(\d+)\s*(st|nd|rd|th)\b/i.exec(event.title+' '+event.subtitle);
  const go=()=>{setOpen(false);onOpen?.()};
  useEffect(()=>{if(open)onOpen?.()},[open]);
