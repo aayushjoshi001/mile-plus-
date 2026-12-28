@@ -359,8 +359,10 @@ function Hero({event,open,showFilm,blocked}){
   resize();document.fonts.ready.then(resize);window.addEventListener('resize',resize);
   return ()=>window.removeEventListener('resize',resize);
  },[event.title,event.subtitle]);
- return <section className="hero" aria-label="Run overview" {...slideshow.swipe}>
+ const year=/(\d+)\s*(st|nd|rd|th)\b/i.exec(event.title+' '+event.subtitle),party=/anniversary|birthday/i.test(event.title+' '+event.subtitle);
+ return <section className={'hero'+(party?' celebrate':'')} aria-label="Run overview" {...slideshow.swipe}>
   <BannerImages items={items} state={slideshow}/>
+  {party&&<><div className="confetti" aria-hidden="true"/>{year&&<div className="anniv-badge" aria-hidden="true"><b>{year[1]}<sup>{year[2].toLowerCase()}</sup></b><span>Anniversary</span></div>}</>}
   <div className="wrap intro">
    <div className={'status'+(!open?' closed':'')}><i/>{open?'Registration open':'Registration closed'}</div>
    <h1 ref={title} aria-label={event.title+' '+event.subtitle}>{[event.title,event.subtitle].map((line,i)=><span key={i} style={{transform:'scaleX('+widths[i]+') skewX(-8deg)'}}>{line}</span>)}</h1>
