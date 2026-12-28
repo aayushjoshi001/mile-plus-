@@ -850,3 +850,119 @@ dialog.album{width:min(96vw,1080px,116dvh);background:#101010;border:1px solid #
  .runner-filter button span{margin-left:auto;padding:3px 5px}
  .runner-filter i{width:10px;height:10px}
 }
+
+/* ===== Polish layer: sharper, more athletic, more premium ===== */
+:root{--accent:#d4121f;--red:#ff3b43;--ink:#0f0f11;--ease:cubic-bezier(.2,.7,.2,1)}
+body{background:#fbfbfa}
+header{border-bottom:1px solid #ffffff14;box-shadow:0 8px 24px -12px #000a}
+nav a[aria-current]:after{height:3px;border-radius:3px 3px 0 0;bottom:0;box-shadow:0 0 14px var(--red)}
+.my-entry{border-color:#ffffff59;background:#ffffff0d}
+.button.signup,.primary{background:linear-gradient(135deg,#ff3b43,#c40f1c);box-shadow:0 10px 28px -8px #ff3b4399,inset 0 1px 0 #ffffff40}
+.button.signup:hover,.primary:hover:not(:disabled){background:linear-gradient(135deg,#ff4f56,#a8111e);transform:translateY(-2px);box-shadow:0 16px 34px -8px #ff3b43aa}
+.hero:before{content:"";position:absolute;z-index:0;top:0;bottom:0;left:-8%;width:46%;background:linear-gradient(105deg,transparent 0 58%,#ff3b4338 58% 59.2%,transparent 59.2% 63%,#ff3b4318 63% 64%,transparent 64%);pointer-events:none}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;z-index:3;background:linear-gradient(90deg,var(--red) 0 22%,#ffffff22 22%)}
+h1{font-size:clamp(5.9rem,9vw,9.8rem);text-shadow:0 6px 40px #0008}
+h1 span+span{background:linear-gradient(180deg,#ff6a70,#f02a33);-webkit-background-clip:text;background-clip:text;color:transparent}
+.status{padding:7px 14px 7px 12px;border:1px solid #ffffff2e;border-radius:40px;background:#ffffff14;backdrop-filter:blur(6px);font-size:.8rem}
+.status i{box-shadow:0 0 0 4px #ff3b4333}
+.meta{padding:12px 20px;border-radius:14px;background:#0c0c0e99;border:1px solid #ffffff1f;backdrop-filter:blur(8px);max-width:none;width:max-content}
+.watch:hover .play{box-shadow:0 0 0 6px #ffffff22}
+.partners{background:#fff;border-bottom:1px solid #0f0f1118}
+.partner-row h2{color:var(--muted);font-size:1rem;letter-spacing:.06em}
+h2{letter-spacing:.004em}
+.section-heading h2,.club h2,.distances h2{position:relative;padding-bottom:14px}
+.section-heading h2:after,.club h2:after,.distances h2:after{content:"";position:absolute;left:0;bottom:0;width:56px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--red),#c40f1c)}
+.race-card{border-radius:22px;background:#fff;box-shadow:0 0 0 1px #0f0f1110,0 2px 4px #0f0f110a,0 18px 40px -18px #0f0f1133;transition:box-shadow .35s var(--ease),transform .35s var(--ease)}
+.race-card:hover{transform:translateY(-5px);box-shadow:0 0 0 1px #0f0f1114,0 4px 8px #0f0f110d,0 34px 60px -22px #0f0f1155}
+.race-card:hover .scene:before{transform:scale(1.04)}
+.race-stats strong{letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.volume-card .album-art{box-shadow:0 14px 30px -16px #0f0f1166;border-radius:14px}
+.race-day{background:linear-gradient(180deg,#f3f2f0,#ecebe8)}
+.time-row{font-variant-numeric:tabular-nums}
+summary{transition:color .2s}
+summary:hover{color:var(--accent)}
+footer{border-top:3px solid var(--red)}
+dialog{border-radius:24px;box-shadow:0 40px 120px -20px #000a}
+dialog::backdrop{background:#070709cc;backdrop-filter:blur(8px)}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 4px #d4121f22;outline:none}
+.choice[aria-pressed=true]{background:#fff1f1;box-shadow:0 0 0 2px var(--accent)}
+.pass-head{background:linear-gradient(135deg,#ff3b43,#b50e1b)}
+@media(max-width:980px){.meta{width:auto;padding:10px 16px}.hero:before{display:none}}
+@media(prefers-reduced-motion:reduce){.race-card,.button{transition:none}.race-card:hover{transform:none}}
+
+/* ===== Checkout flow polish ===== */
+dialog:not(.film):not(.album){background:#fff}
+dialog .modal-title{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:20px}
+dialog .modal-title h2{font-size:1.9rem;position:relative}
+.modal-inner{padding:26px 28px 30px}
+.subheading{color:var(--muted);font-size:.85rem;letter-spacing:.01em;font-weight:700}
+form label{color:#2a2a2d}
+input,select{border-color:#d5d5d8;background:#fbfbfb;transition:border-color .15s,box-shadow .15s,background .15s}
+input:hover,select:hover{border-color:#a9a9ae}
+input:focus,select:focus{background:#fff}
+.phone span{font-weight:700;color:#444}
+.race-options{gap:12px}
+.choice{background:#fff;border:1.5px solid #dcdce0;border-radius:14px;padding:14px 6px 12px;transition:transform .18s var(--ease),border-color .18s,box-shadow .18s}
+.choice:hover{transform:translateY(-2px);border-color:#9a9aa1;background:#fff}
+.choice small{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:20px;background:#0f0f1110;color:#333;font-weight:750}
+.choice[aria-pressed=true] small{background:#ffffffb8;color:inherit}
+.choice[aria-pressed=true]{box-shadow:0 0 0 1px var(--forest,var(--accent)),0 10px 22px -10px #0f0f1155}
+form .primary.full{min-height:56px;font-size:1.06rem;margin-top:22px}
+.checkout .pay-amount{margin:4px 0 20px;padding:20px 16px 18px;border-radius:18px;color:#fff;background:radial-gradient(120% 140% at 0 0,#2a2a2e,#0f0f11 70%);position:relative;overflow:hidden;box-shadow:0 18px 36px -20px #0f0f11aa}
+.checkout .pay-amount:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(180deg,var(--red),#b50e1b)}
+.pay-amount strong{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:2.6rem;letter-spacing:.01em;line-height:1.1}
+.pay-amount span{display:block;margin-top:4px;color:#cfcfd4;font-size:.92rem;font-weight:550}
+.personal .qr{max-width:240px;padding:12px;margin:6px auto 4px;background:#fff;border-radius:18px;border:1px solid #e3e3e6;box-shadow:0 14px 30px -16px #0f0f1155;min-height:0}
+.personal .qr img{border-radius:8px}
+.note-box{background:#fff7f7;border:1.5px dashed #e8a3a7;border-radius:14px}
+.note-box small{color:#7a3b3f;font-weight:650}
+.copy-note{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:1.6rem;letter-spacing:.08em;transition:transform .15s}
+.copy-note:hover{transform:scale(1.03)}
+.reserved{background:linear-gradient(135deg,#1c1c20,#0f0f11);border-radius:14px;padding:12px 14px;box-shadow:0 14px 28px -16px #0f0f11cc}
+.reserved small{color:#ff8b90;font-weight:650}
+.reference{display:inline-block;margin:18px 0 6px;padding:5px 14px;border-radius:30px;background:#f1f1f3;color:#444;font-variant-numeric:tabular-nums}
+.ticket-pass{border-radius:18px;border-color:#e0e0e3;box-shadow:0 20px 40px -24px #0f0f1166}
+.pass-row{font-variant-numeric:tabular-nums}
+.demo,.notice,.error{border-radius:12px;border-left:4px solid currentColor}
+.checkout .button.outline{border-color:#cfcfd4}
+.checkout .button.outline:hover:not(:disabled){background:var(--ink);color:#fff;border-color:var(--ink)}
+@media(max-width:520px){.modal-inner{padding:20px 18px 24px}.pay-amount strong{font-size:2.2rem}dialog .modal-title h2{font-size:1.6rem}}
+/* Admin review card: .waiting also matches the spinner helper, which forced a flex row */
+.review-box.waiting{display:block;justify-content:initial;margin-top:6px}
+.review-box{border-radius:14px}
+.review-box>b{display:block;font-size:1rem}
+/* Selected category card keeps its own tint instead of the generic pink */
+.choice[aria-pressed=true]{background:var(--mist,#fff1f1)}
+.review-box.waiting{color:var(--ink)}
+.review-box.waiting>b{color:var(--accent)}
+
+/* Organizer: five tabs + Approvals queue */
+.tabs{gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{white-space:nowrap;padding-inline:8px;position:relative;gap:6px;display:inline-flex;align-items:center;justify-content:center}
+.tab-count{min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:var(--accent);color:#fff;font-size:.72rem;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px #fff}
+.approvals-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.approvals-head h3{font-size:1.35rem}
+.approvals-head p{margin-top:4px}
+.approvals-total{background:#fff7e6;border:1px solid #f0dcae;border-radius:12px;padding:12px 14px;margin:6px 0 14px}
+.approvals-empty{background:#f4f9f5;border:1px dashed #b9d9c1;border-radius:16px;padding:34px 16px}
+.approvals-empty svg{color:#2c7a43}
+
+/* Large centred dialogs (Organizer, Compare): 80% of the screen */
+dialog.wide{position:fixed;inset:0;margin:auto;width:80vw;max-width:1240px;height:80dvh;max-height:none}
+dialog.wide .modal-inner{max-width:920px;margin-inline:auto;padding:34px 40px 44px}
+dialog.wide .modal-title h2{font-size:2.3rem}
+dialog.wide .tabs{padding:5px}
+dialog.wide .tabs button{padding-block:11px;font-size:.98rem}
+@media(max-width:760px){dialog.wide{width:94vw;height:90dvh}dialog.wide .modal-inner{padding:22px 18px 30px}}
+
+/* Runner dialogs (registration, payment, My entry, profile, sign-in): same 80% box */
+dialog:not(.film):not(.album):not(.album-details):not(.wide){position:fixed;inset:0;margin:auto;width:80vw;max-width:1000px;height:80dvh;max-height:none}
+dialog:not(.film):not(.album):not(.album-details):not(.wide) .modal-inner{max-width:620px;margin-inline:auto;padding:36px 32px 46px}
+dialog:not(.film):not(.album):not(.album-details):not(.wide) .modal-title h2{font-size:2.3rem}
+dialog:not(.film):not(.album):not(.album-details):not(.wide) input,
+dialog:not(.film):not(.album):not(.album-details):not(.wide) select{min-height:52px;font-size:1.05rem}
+dialog:not(.film):not(.album):not(.album-details):not(.wide) .choice{padding-block:18px 15px}
+dialog:not(.film):not(.album):not(.album-details):not(.wide) .personal .qr{max-width:300px}
+dialog:not(.film):not(.album):not(.album-details):not(.wide) .pay-amount strong{font-size:3rem}
+@media(max-width:760px){dialog:not(.film):not(.album):not(.album-details):not(.wide){width:94vw;height:90dvh}dialog:not(.film):not(.album):not(.album-details):not(.wide) .modal-inner{padding:22px 18px 30px}}

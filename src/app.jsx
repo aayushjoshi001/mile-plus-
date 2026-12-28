@@ -11,7 +11,7 @@ import {Partners,BannerImages,BannerControls,useSlideshow} from './Movement.jsx'
 import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
-  ListFilter, Printer, Timer, ChevronRight, Play, Images} from 'lucide-react';
+  ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck} from 'lucide-react';
 import {defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
 
 const $=document.getElementById('app');
@@ -253,7 +253,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
    }catch(ex){setError(ex.message)}
    finally{loading.current=false;setBusy(false)}
  }
- useEffect(()=>{if(tab!=='list')return;load();const t=setInterval(()=>{if(!document.hidden)load()},10000);return ()=>clearInterval(t)},[tab]);
+ useEffect(()=>{load();const t=setInterval(()=>{if(!document.hidden)load()},10000);return ()=>clearInterval(t)},[tab]);
  async function save(e){
    e.preventDefault();setBusy(true);setError('');setMessage('');
    try{
@@ -266,23 +266,32 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
  const confirmed=selectedEntries.filter(r=>r.mode==='live'&&r.status==='paid');
  const waiting=selectedEntries.filter(e=>e.review==='waiting'&&e.status==='pending');
  const rows=(filter==='review'?waiting:filter==='paid'?confirmed:filter==='all'?selectedEntries:selectedEntries.filter(e=>filter==='test'?e.mode!=='live':e.status==='pending'&&e.mode==='live'));
+ const allWaiting=entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live');
+ const approvals=waiting.filter(e=>e.mode==='live').sort((a,b)=>new Date(a.reported_at)-new Date(b.reported_at));
+ const card=r=><div className="runner" key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}><span className="runner-category"><i/>{entryLabel(r)}</span><b>{r.name}</b><strong>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':'Pending'} · {money(r.fee)}</strong><span>{r.phone} {r.email}</span><small>{r.beacon&&'Beacon #'+String(r.beacon).padStart(4,'0')+' · '}{r.prn}{r.trace&&' · '+r.trace}</small><Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/></div>;
  function download(){
   function cell(v){let s=String(v??'');return '"'+(/^[\s=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'}
   const csv=[Object.keys(rows[0]).join(','),...rows.map(r=>Object.entries(r).map(([key,val])=>cell(key.endsWith('_at')&&val?new Date(val).toISOString():val)).join(','))].join('\r\n');
   saveFile('\uFEFF'+csv,'text/csv;charset=utf-8','mile-plus-'+filter+'.csv')
  }
  return <>
-  <div className="tabs">{[['event','Event'],['payments','Payments'],['albums','Albums'],['list','Runners']].map(([v,t])=><button key={v} aria-pressed={tab===v} onClick={()=>{setTab(v);setError('');setMessage('')}}>{t}</button>)}</div>
+  <div className="tabs">{[['event','Event & fees'],['payments','Payments'],['albums','Albums'],['approvals','Approvals'],['list','Runners']].map(([v,t])=><button key={v} aria-pressed={tab===v} onClick={()=>{setTab(v);setError('');setMessage('')}}>{t}{v==='approvals'&&allWaiting.length>0&&<span className="tab-count" aria-label={allWaiting.length+' pending'}>{allWaiting.length}</span>}</button>)}</div>
   {tab==='albums'?<AlbumManager albums={albums} save={saveAlbum} initial={initialVolume} request={request}/>:tab==='event'?<form onSubmit={save} onChange={()=>setMessage('')}>
     <div className="cols"><label>Event name, first line<input name="title" maxLength={15} required defaultValue={event.title}/></label><label>Second line<input name="subtitle" maxLength={15} required defaultValue={event.subtitle}/></label></div>
     <div className="cols"><label>Race date<input type="date" required name="date" defaultValue={event.date}/></label><label>Start location<input required name="venue" maxLength={56} defaultValue={event.venue}/></label></div>
     <label>Beacon pickup location<input name="pickup" maxLength={120} placeholder="Leave blank to announce later" defaultValue={event.pickup||''}/></label>
     <fieldset className="art-fieldset" disabled={busy}><CategoryEditor key={JSON.stringify([event.categories,event.fees,event.times,event.categoryColors])} event={event}/></fieldset>
     <label className="toggle"><input type="checkbox" name="open" defaultChecked={event.open}/> Accept registrations until the first start</label>
-    <p className="muted small">Manual approval only. Set your QR in Payments and review reported payments in Runners.</p>
+    <p className="muted small">Manual approval only. Set your QR in Payments and approve runners who have paid in Approvals.</p>
     <ErrorText text={error}/>{message&&<p className="notice" role="status">{message}</p>}
     <button disabled={busy} className="button full primary">{busy?<Spinner/>:<Check/>}Save event</button>
-  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:<>
+  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:tab==='approvals'?<>
+    <div className="approvals-head"><div><h3>Pending approvals</h3><p className="muted small">Runners who say they have paid. Match each one to the incoming credit in Fonepay, then approve.</p></div><button aria-label="Refresh" title="Refresh" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button></div>
+    <CategoryFilter event={event} entries={entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live')} value={tier} select={setTier}/>
+    <div className="totals approvals-total"><span>{approvals.length} awaiting approval</span><span>{money(approvals.reduce((n,r)=>n+r.fee,0))} to verify</span></div>
+    <ErrorText text={error}/>
+    {!approvals.length?<div className="empty approvals-empty"><ShieldCheck size={34}/><h3>No payments to approve</h3><p>{busy?'Checking entries…':'When a runner confirms payment, they appear here.'}</p></div>:approvals.map(card)}
+  </>:<>
     <CategoryFilter event={event} entries={entries} value={tier} select={setTier}/>
     <MailSetup onChange={emailRequired=>update(old=>({...old,emailRequired}))} request={request} expanded={location.hash==='#emails'}/>
     <button className="queue-summary" aria-pressed={filter==='review'} onClick={()=>{setFilter(filter==='review'?'all':'review')}}><Clock3 size={19}/>{waiting.length} awaiting review <b>{filter==='review'?'All statuses':'Review payments'}</b></button>
@@ -292,7 +301,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button></div>
     <ErrorText text={error}/>
     <p className="muted small">Only entries you approve count as paid. Confirm the incoming credit in Fonepay before approving.</p>
-    {!rows.length?<p className="empty">{busy?'Checking entries…':'No entries in this view.'}</p>:rows.map(r=><div className="runner" key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}><span className="runner-category"><i/>{entryLabel(r)}</span><b>{r.name}</b><strong>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':'Pending'} · {money(r.fee)}</strong><span>{r.phone} {r.email}</span><small>{r.beacon&&'Beacon #'+String(r.beacon).padStart(4,'0')+' · '}{r.prn}{r.trace&&' · '+r.trace}</small><Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/></div>)}
+    {!rows.length?<p className="empty">{busy?'Checking entries…':'No entries in this view.'}</p>:rows.map(card)}
    </>}
  </>
 }
@@ -410,7 +419,7 @@ function App(){
    if(organizer&&location.hash==='#emails')setModal({id:'organizer',tab:'list'});
    if(organizer&&location.hash==='#categories')setModal({id:'organizer',tab:'event'});
    if(organizer&&location.hash==='#runners')setModal({id:'organizer',tab:'list'});
-   if(organizer&&location.hash==='#reviews')setModal({id:'organizer',tab:'list',reviewsOnly:true});
+   if(organizer&&location.hash==='#reviews')setModal({id:'organizer',tab:'approvals'});
    if(location.hash==='#profile')setModal({id:'profile'});
    if(organizer&&location.hash==='#payments')setModal({id:'organizer',tab:'payments'});
   };
