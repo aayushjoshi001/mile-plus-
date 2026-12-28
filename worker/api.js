@@ -44,7 +44,7 @@ function entryView(row,profile=null){
   const {prn,mode,name,distance,fee,status,paid_at,trace,beacon,review,channel}=row;
   const current=channel==='personal'&&profile?.account_key===row.merchant;
   // Historical passes remain readable. Old gateway orders never initiate a payment.
-  return {beacon_image:row.beacon_image,artwork:row.artwork,category_id:row.category_id,category_name:row.category_name,category_time:row.category_time,category_description:row.category_description,category_includes:row.category_includes,prn,mode,name,distance,fee,status,paid_at,trace,beacon,review,channel,
+  return {created_at:row.created_at,beacon_image:row.beacon_image,artwork:row.artwork,category_id:row.category_id,category_name:row.category_name,category_time:row.category_time,category_description:row.category_description,category_includes:row.category_includes,prn,mode,name,distance,fee,status,paid_at,trace,beacon,review,channel,
     payee:current?profile.payee:null,
     qr:current&&profile.enabled&&status==='pending'&&!review?profile.payload:null};
 }
@@ -224,6 +224,12 @@ export async function api(request,ownerEnv,ctx){
   }
   if(!row||(row.owner_id!==null&&row.owner_id!==user?.id))return fail('Entry not found.',404);
   if(path==='/api/report')return report(ownerEnv,row,body,ctx);
+  if(path==='/api/cancel'){
+    // Only an entry nobody has confirmed. Once a payment is reported the club decides.
+    if(body.confirm!==true)return fail('Confirm that you want to remove this registration.');
+    const result=await mutate(db,"DELETE FROM entries WHERE prn=? AND status='pending' AND review IS NULL",row.prn);
+    return result.meta.changes?reply({removed:true}):fail('This payment was already confirmed. Check My ticket.',409);
+  }
   if(path==='/api/status')return reply(entryView(row,await getProfile(db)));
   return fail('Unknown action.',404);
 }

@@ -1673,3 +1673,11 @@ dialog.warn-toast[open]{animation:warn-in .3s ease-out!important}
  .frame-partners .logo-window{height:58px}
  .frame-partners .marks .mark-clip{zoom:.62}
 }
+/* Asked before a runner leaves the payment QR. */
+dialog.leave-payment[open]{width:min(400px,calc(100vw - 32px))!important;height:fit-content!important;min-height:0!important;max-height:90dvh!important;margin:auto!important;overflow:auto;padding:24px;border:0;border-radius:20px;background:#fff;color:#161616;text-align:center;box-shadow:0 24px 70px #0008}
+.leave-payment::backdrop{background:#000b}
+.leave-payment>svg{color:#c47a00}
+.leave-payment h3{margin:8px 0}
+.leave-payment p{margin:0 0 16px;line-height:1.5}
+.leave-payment .button{margin-top:10px}
+.leave-payment .leave-remove{display:block;width:100%;min-height:44px;margin-top:10px;text-align:center;justify-content:center;color:#a01313;text-decoration:underline}

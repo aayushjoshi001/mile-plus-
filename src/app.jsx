@@ -225,7 +225,38 @@ function WarnToast(){
   {warn&&<><TriangleAlert size={22}/><span><b>Important</b>{warn.lines.map(m=><span key={m}>{m}</span>)}</span><button type="button" className="warn-ok" autoFocus onClick={ok}>OK, I understand</button></>}
  </dialog>
 }
-function Checkout({initial,access,event,onClose}){
+// The newest registration from the last week that still waits for its payment to be confirmed.
+async function findUnfinished(member){
+ const recent=e=>e.status==='pending'&&!e.review&&e.mode==='live'&&e.created_at>Date.now()-7*86400000;
+ const found=member?(await request('account/entries',{offset:0})).filter(recent).map(e=>({prn:e.prn})):[];
+ for(const access of [...found,...saved().map(token=>({token}))].slice(0,8)){
+  const entry=await request('status',access).catch(()=>null);
+  if(entry&&recent(entry)&&entry.qr)return {access,entry};
+ }
+ return null;
+}
+function LeavePayment({entry,access,stay,leave}){
+ const ref=useRef(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{const d=ref.current;d.showModal();return()=>d.close()},[]);
+ async function remove(){
+  setBusy(true);setError('');
+  try{
+   await request('cancel',{...access,confirm:true});
+   if(access.token)forget([access.token]);
+   leave();
+  }catch(ex){setError(ex.message);setBusy(false)}
+ }
+ return <dialog ref={ref} className="leave-payment" role="alertdialog" aria-label="Leave without confirming payment?" onCancel={e=>{e.preventDefault();stay()}}>
+  <TriangleAlert size={30}/><h3>Leave without confirming payment?</h3>
+  <p>Your {entryLabel(entry)} registration is not complete yet. <b>Already paid? Tap Continue payment, then press Confirm payment & register.</b></p>
+  <ErrorText text={error}/>
+  <button type="button" className="button full primary" autoFocus disabled={busy} onClick={stay}>Continue payment</button>
+  <button type="button" className="button full outline" disabled={busy} onClick={leave}>I’ll pay later</button>
+  <button type="button" className="text-link leave-remove" disabled={busy} onClick={remove}>{busy?'Removing…':'I haven’t paid. Remove this registration'}</button>
+ </dialog>
+}
+function Checkout({initial,access,event,onClose,resumed}){
+ const [leaving,setLeaving]=useState(false);
  const [entry,setEntry]=useState(initial),[qr,setQr]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const lock=useRef(false);
  const {mode,status,fee,name,prn,distance}=entry;
@@ -252,8 +283,17 @@ function Checkout({initial,access,event,onClose}){
  },[entry.qr]);
  const date=prettyDate(event.date,true);
  const paying=pending&&personal&&!entry.review&&!!entry.qr,reviewing=pending&&personal&&entry.review==='waiting';
- return <Modal title={paying?'Pay & register':pending?(entry.review?'Your ticket · payment review':'Your ticket · payment'):mode==='live'?'Your ticket':'Test ticket'} onClose={onClose}>
+ // The phone's Back button asks first too, instead of leaving the website.
+ useEffect(()=>{
+  if(!paying)return;
+  const hold=()=>{if(!history.state?.paying)history.pushState({paying:true},'')};
+  const back=()=>{hold();setLeaving(true)};
+  hold();addEventListener('popstate',back);
+  return()=>removeEventListener('popstate',back);
+ },[paying]);
+ return <><Modal title={paying?'Pay & register':pending?(entry.review?'Your ticket · payment review':'Your ticket · payment'):mode==='live'?'Your ticket':'Test ticket'} onClose={paying?()=>setLeaving(true):onClose}>
    <div className="checkout">
+    {paying&&resumed&&<p className="notice" role="status">Welcome back! Finish your payment here. If you already paid, just press Confirm payment & register.</p>}
     {reviewing?<TicketSummary entry={entry} event={event}/>:paying?<PersonalCheckout simple entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<>
     <TicketSummary entry={entry} event={event}/>
     {pending?<><div className="pay-amount"><strong>{money(fee)}</strong><span>{entryLabel(entry)} · {name}</span></div>
@@ -272,6 +312,7 @@ function Checkout({initial,access,event,onClose}){
     </>}
     </div>
  </Modal>
+ {paying&&leaving&&<LeavePayment entry={entry} access={access} stay={()=>setLeaving(false)} leave={onClose}/>}</>
 }
 function MyEntries({showEntry,register,open,member}){
  const [list,setList]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -554,6 +595,13 @@ function App(){
   openLink();window.addEventListener('hashchange',openLink);
   return ()=>window.removeEventListener('hashchange',openLink);
  },[loaded,organizer]);
+ // Bring a runner who left during payment back to the same QR.
+ useEffect(()=>{
+  if(!loaded||mode==='offline'||!['','#overview','#profile','#distances','#prizes','#race-day','#faq'].includes(location.hash))return;
+  let active=true;
+  findUnfinished(member).then(found=>{if(found&&active)setModal(old=>old&&old.id!=='profile'?old:{id:'entry',...found,resumed:true})}).catch(()=>{});
+  return()=>{active=false};
+ },[loaded]);
  setBrand(event.brand);
  const celebrate=event.theme==='celebration';
  const [burst,setBurst]=useState(0);
@@ -614,7 +662,7 @@ function App(){
      manage={organizer?()=>setModal({id:'organizer',tab:'albums',volume:modal.volume}):null}/>}
    {modal?.id==='album'&&<PhotoAlbum initial={modal.index} info={selected} back={()=>openAlbum(modal.volume)} onClose={close}/>}
    {modal?.id==='register'&&<Modal title="Runner details" onClose={close}><Registration config={config} initial={modal.index} showEntry={view}/></Modal>}
-   {modal?.id==='entry'&&<Checkout initial={modal.entry} access={modal.access} event={event} onClose={close}/>}
+   {modal?.id==='entry'&&<Checkout initial={modal.entry} access={modal.access} event={event} onClose={close} resumed={modal.resumed}/>}
    {modal?.id==='entries'&&<Modal title="My tickets" onClose={close}><MyEntries member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
    {modal?.id==='organizer'&&organizer&&<Modal title="Organizer" onClose={close} wide><Organizer key={modal.tab} config={config} update={setConfig} initialTab={modal.tab} albums={albums} saveAlbum={saveAlbum} initialVolume={modal.volume} reviewsOnly={modal.reviewsOnly}/></Modal>}
    {modal?.id==='compare'&&<Modal title="Compare categories" onClose={close} wide><p className="muted">All races start at {event.venue} on {prettyDate(event.date,true)}.</p>

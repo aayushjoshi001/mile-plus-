@@ -496,3 +496,36 @@ test('Super Admin adds a team without replacing the first admin and revokes each
  await call('organizer/list',runner,{},403);
  assert.equal((await call('event',dev)).member.admin.email,'');
 });
+
+test('Leaving the payment QR asks first, unfinished entries reopen, and only unconfirmed ones can be removed',async t=>{
+ const {call,get,env}=setup();
+ await call('organizer/qr',dev,receiver);
+ const start=()=>call('start',runner,{...registration(),token:[...crypto.getRandomValues(new Uint8Array(32))].map(v=>v.toString(16).padStart(2,'0')).join('')});
+ const count=()=>env.DB.prepare('SELECT count(*) AS n FROM entries').first().n;
+ const {prn}=await start();
+ await call('cancel',other,{prn,confirm:true},404);
+ await call('cancel',{},{prn,confirm:true},401);
+ await call('cancel',runner,{prn},400);
+ assert.equal(count(),1);
+ // A different account sees nothing. The runner lands on the same QR.
+ const stranger=await view(t,get,other,390,'');await delay(80);
+ assert.equal(stranger.d.querySelector('.pay-simple'),null);
+ const page=await view(t,get,runner,390,'');
+ assert.ok((await page.find('.pay-simple')).textContent.includes(prn));
+ assert.match(page.d.querySelector('.checkout .notice').textContent,/Welcome back/);
+ await page.click('dialog .x');await page.find('.leave-payment');
+ await page.click('.leave-payment .primary');
+ assert.equal(page.d.querySelector('.leave-payment'),null);assert.ok(page.d.querySelector('.pay-simple'));
+ page.w.dispatchEvent(new page.w.PopStateEvent('popstate'));
+ await page.find('.leave-payment');await page.click('.leave-payment .outline');
+ assert.equal(page.d.querySelector('.pay-simple'),null);assert.equal(count(),1);
+ const again=await view(t,get,runner,390,'');await again.find('.pay-simple');
+ await again.click('dialog .x');await again.click('.leave-payment .leave-remove');
+ for(let i=0;i<50&&again.d.querySelector('.pay-simple');i++)await delay(10);
+ assert.equal(again.d.querySelector('.pay-simple'),null);assert.equal(count(),0);
+ // A confirmed payment can no longer be removed and does not reopen the QR.
+ const next=await start();await call('report',runner,{prn:next.prn,confirm:true});
+ await call('cancel',runner,{prn:next.prn,confirm:true},409);assert.equal(count(),1);
+ const done=await view(t,get,runner,390,'');await delay(80);
+ assert.equal(done.d.querySelector('.checkout'),null);
+});
