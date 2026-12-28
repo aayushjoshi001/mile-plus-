@@ -1,5 +1,5 @@
 import {Details,CategoryEditor,categoryData,CategoryFilter} from './Categories.jsx';
-import {MailSetup,Review,Notifications} from './Reviews.jsx';
+import {Review,Notifications} from './Reviews.jsx';
 import {Animal,Beacon} from './Beacon.jsx';
 import {connect,runnerHeaders,logout} from './RunnerAuth.jsx';
 import {AccountButton,Profile} from './Profile.jsx';
@@ -345,7 +345,6 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     {!approvals.length?<div className="empty approvals-empty"><ShieldCheck size={34}/><h3>No payments to approve</h3><p>{busy?'Checking entries…':'When a runner confirms payment, they appear here.'}</p></div>:approvals.map(card)}
   </>:<>
     <CategoryFilter event={event} entries={entries} value={tier} select={setTier}/>
-    <MailSetup onChange={emailRequired=>update(old=>({...old,emailRequired}))} request={request} expanded={location.hash==='#emails'} superAdmin={config.member?.role==='super_admin'}/>
     <button className="queue-summary" aria-pressed={filter==='review'} onClick={()=>{setFilter(filter==='review'?'all':'review')}}><Clock3 size={19}/>{waiting.length} awaiting review <b>{filter==='review'?'All statuses':'Review payments'}</b></button>
     <div className="totals"><span>{confirmed.length} paid {confirmed.length===1?'entry':'entries'}</span><span>{money(confirmed.reduce((n,r)=>n+r.fee,0))} collected</span></div>
     <div className="controls runner-controls"><select aria-label="Filter entries" value={filter} onChange={ev=>setFilter(ev.target.value)}><option value="all">All entries</option><option value="review">Needs review</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="test">Test</option></select>
@@ -508,7 +507,6 @@ function App(){
   const openLink=()=>{
    if(location.hash==='#distances')document.getElementById('distances')?.scrollIntoView?.({block:'start',behavior:'instant'});
    if(location.hash==='#entries')setModal({id:'entries'});
-   if(organizer&&location.hash==='#emails')setModal({id:'organizer',tab:'list'});
    if(organizer&&location.hash==='#categories')setModal({id:'organizer',tab:'event'});
    if(organizer&&location.hash==='#runners')setModal({id:'organizer',tab:'list'});
    if(organizer&&location.hash==='#reviews')setModal({id:'organizer',tab:'approvals'});
@@ -531,7 +529,7 @@ function App(){
  useEffect(()=>{document.title=event.title+' '+event.subtitle+' | '+event.venue},[event]);
  const register=index=>setModal({id:'register',index}), view=(access,entry)=>setModal({id:'entry',access,entry});
  const close=()=>{
-  if(['#runners','#categories','#payments','#profile','#reviews','#entries','#emails'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
+  if(['#runners','#categories','#payments','#profile','#reviews','#entries'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
   if(location.hash.startsWith('#album-'))history.replaceState(null,'','#albums');
   setModal(null)
  };

@@ -72,7 +72,7 @@ export function Payments({config,request,update}){
  return <div className="payments">
   <h3>Manual Fonepay payments</h3>
   <p className="small muted">Upload your receiving QR. Runners pay in their banking app and confirm on this site. Only an admin can approve an entry.</p>
-  <p className="small muted">Check each incoming credit in Fonepay before approving the runner. <a href="#emails">Set up admin email alerts</a></p>
+  <p className="small muted">Check each incoming credit in Fonepay before approving the runner.</p>
   {profile&&<div className="profile"><span><b>{profile.payee}</b><small>{profile.enabled?'Personal QR active':'Payments paused'}</small></span>
    <button className="button outline mini" disabled={busy} onClick={toggle}>{profile.enabled?<><Pause size={16}/>Pause</>:'Resume'}</button></div>
   }

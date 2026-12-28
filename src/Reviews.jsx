@@ -27,6 +27,8 @@ export function ReportPayment({entry,access,request,refresh}){
  </form>
 }
 
+// Not shown for now: the club reviews payments in the admin panel without email.
+// To bring it back, render it above the runner list in app.jsx.
 export function MailSetup({request,expanded,onChange,superAdmin}){
  const [pair,setPair]=useState('');
  const [provider,choose]=useState('gmail'),[copied,copy]=useState(false);
@@ -86,7 +88,7 @@ export function Review({r,request,reload}){
   try{
    const resp=await request('organizer/'+(retry?'retry':'review'),{prn:r.prn,review:r.review,reportedAt:r.reported_at,decision,distance:r.distance,amount:Number(data.get('amount')),transaction:data.get('transaction'),confirm:decision==='check'||data.has('verified')});
    toggle(false);await reload();
-   if(resp.delivery&&!['accepted','in-app only'].includes(resp.delivery))fail('Email was not accepted. Check Payment emails.');
+   if(resp.delivery&&!['accepted','in-app only'].includes(resp.delivery))fail('Email was not accepted.');
   }catch(ex){fail(ex.message)}finally{lock(false)}
  }
  return <form className={'review-box '+r.review} onSubmit={submit}>
@@ -94,8 +96,8 @@ export function Review({r,request,reload}){
   <p>{r.reported_trace?'Reported ID · '+r.reported_trace:'Match payment remarks to '+r.prn}</p>
   {r.reported_remark&&<p>Remark · {r.reported_remark}</p>}
   <p className="small muted">{new Date(r.reported_at).toLocaleString('en-GB',{timeZone:'Asia/Kathmandu'})} NPT</p>
-  <p className="small">{waiting?'Admin':'Runner'} email · {r.notice_state==='accepted'?'Accepted for sending':r.notice_state}</p>
-  {!open&&['failed','not configured','queued'].includes(r.notice_state)&&<button disabled={busy} value="retry" formNoValidate className="text-link">Retry email</button>}
+  {['accepted','failed'].includes(r.notice_state)&&<p className="small">{waiting?'Admin':'Runner'} email · {r.notice_state==='accepted'?'Accepted for sending':r.notice_state}</p>}
+  {!open&&r.notice_state==='failed'&&<button disabled={busy} value="retry" formNoValidate className="text-link">Retry email</button>}
   {waiting&&<button type="button" className="button outline full" onClick={()=>toggle(!open)}><ShieldCheck size={18}/>{open?'Cancel review':'Review payment'}</button>}
   {open&&waiting&&<>
    <p>Find the successful incoming credit in Fonepay Business. Check the payer, registration reference, date and exact tier fee.</p>
