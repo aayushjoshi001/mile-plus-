@@ -550,3 +550,17 @@ test('Runners can be filtered by status, and Admin and Super Admin see the remar
   await page.click('.show-all');assert.equal(codes().length,3);
  }
 });
+
+test('Runners sharing one network can all register, while one account and one address stay limited',async()=>{
+ const {call,env}=setup();await call('organizer/qr',dev,receiver);
+ let count=0;
+ const go=(who,status)=>call('start',who,{...registration(),token:(++count).toString(16).padStart(64,'0')},status);
+ for(let i=0;i<60;i++)await go(user('member'+i));
+ for(let i=0;i<40;i++)await go(runner);
+ await go(runner,429);
+ await go(other);
+ for(let i=0;i<200;i++)await go({});
+ await go({},429);
+ const plan=env.DB.prepare('EXPLAIN QUERY PLAN SELECT prn,name FROM entries ORDER BY created_at DESC,prn LIMIT 250 OFFSET 0').all().results.map(x=>x.detail).join();
+ assert.match(plan,/idx_entries_newest/);assert.doesNotMatch(plan,/TEMP B-TREE/);
+});

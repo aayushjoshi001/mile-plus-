@@ -26,6 +26,8 @@ export function database(file=':memory:'){
     db.exec(readFileSync('drizzle/0010_photo_files.sql','utf8'));
   if(!db.prepare("SELECT 1 FROM pragma_table_info('entries') WHERE name='reported_remark'").get())
     db.exec(readFileSync('drizzle/0011_payment_remark.sql','utf8'));
+  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='idx_entries_newest'").get())
+    db.exec(readFileSync('drizzle/0012_entry_list.sql','utf8'));
   return {prepare(sql){
     const stmt=db.prepare(sql);let args=[];
     return {bind(...values){args=values;return this},first(){return stmt.get(...args)||null},all(){return {results:stmt.all(...args)}},run(){return {meta:stmt.run(...args)}}}

@@ -172,7 +172,7 @@ function Registration({config,initial,showEntry}){
   <label>Full name<input required minLength={2} maxLength={80} name="name" defaultValue={member?.name} placeholder="Runner’s full name" autoComplete="name"/></label>
   <label>Mobile number<div className="phone"><span>+977</span><input type="tel" inputMode="tel" name="phone" defaultValue={member?.phone} required maxLength={10} pattern="9[678][0-9]{8}" title="Enter your 10-digit Nepal mobile number" placeholder="98XXXXXXXX" autoComplete="tel-national"/></div></label>
   <label>Email address<input required type="email" name="email" defaultValue={member?.email?.slice(0,128)} placeholder="you@example.com" autoComplete="email" maxLength={128}/></label>
-  <p className="muted small">We’ll email you the club’s decision. You can also check My ticket.</p>
+  <p className="muted small">The club’s decision will show in My ticket on this website.</p>
   {mode==='offline'?<p className="demo">The club has paused payments. Please check back later.</p>:<p className="small muted">Pay by QR and confirm your payment. Your place is reserved only after the admin approves it.</p>}
   <ErrorText text={error}/>
   <button disabled={busy || mode==='offline'} className="button full primary">{busy?<Spinner/>:<QrCode size={19}/>} {busy?'Preparing QR…':'Proceed to payment · '+money(event.fees[chosen])}</button>
@@ -370,7 +370,8 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
    }catch(ex){setError(ex.message)}
    finally{loading.current=false;setBusy(false)}
  }
- useEffect(()=>{load();const t=setInterval(()=>{if(!document.hidden)load()},10000);return ()=>clearInterval(t)},[tab]);
+ // Each refresh reads every entry, and the free database allows a fixed number of reads per day.
+ useEffect(()=>{load();const t=setInterval(()=>{if(!document.hidden)load()},30000);return ()=>clearInterval(t)},[tab]);
  async function save(e){
    e.preventDefault();setBusy(true);setError('');setMessage('');
    try{

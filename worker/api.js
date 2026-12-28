@@ -48,12 +48,14 @@ function entryView(row,profile=null){
     payee:current?profile.payee:null,
     qr:current&&profile.enabled&&status==='pending'&&!review?profile.payload:null};
 }
-async function rateLimit(request,db){
+// Mobile networks and event Wi-Fi put many runners behind one address. Signed-in runners are counted by
+// account instead, and guests share a higher limit per address.
+async function rateLimit(request,db,ownerId){
   const period=10*60*1000;
-  const key = await hash((request.headers.get('cf-connecting-ip')||'shared')+':'+Math.floor(Date.now()/period));
+  const key = await hash((ownerId?'user:'+ownerId:request.headers.get('cf-connecting-ip')||'shared')+':'+Math.floor(Date.now()/period));
   await mutate(db,'DELETE FROM attempts WHERE expires < ?', Date.now());
   const row=await get(db,'INSERT INTO attempts VALUES (?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count',key,Date.now()+period);
-  return row.count>40;
+  return row.count>(ownerId?40:200);
 }
 // A short code per runner, typed into the payment remarks so the admin can match the payment. No 0/O/1/I mix-ups.
 const codeLetters='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -81,7 +83,7 @@ async function start(request,env,config,body,access,ownerId,memberEmail=''){
   if(!email)return fail('Enter your email address to continue.');
   const fee=config.fees[index];
   if(body.fee!==fee||body.mode!==current)return fail('The price or payment mode changed. Refresh this page to see the current options.',409);
-  if(await rateLimit(request,db))return fail('Too many registrations. Wait a few minutes before trying again.',429);
+  if(await rateLimit(request,db,ownerId))return fail('Too many registrations. Wait a few minutes before trying again.',429);
   const prn=await newCode(db);
   await mutate(db,`INSERT INTO entries (prn,access_hash,mode,merchant,name,email,phone,distance,fee,created_at,channel,owner_id,artwork,category_id,category_name,category_time,category_description,category_includes,beacon_image,beacon)
     VALUES (?,?,'live',?,?,?,?,?,?,?,'personal',?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(beacon),0)+1 FROM entries)) ON CONFLICT(access_hash) DO NOTHING`,
@@ -142,7 +144,7 @@ export async function api(request,ownerEnv,ctx){
     if(!organizer)return fail('Sign in with the organizer account.',403);
     const action=path.slice('/api/organizer/'.length);
     if(['mail','review','retry'].includes(action)){
-      if(action==='mail'&&body.action==='connect'&&await rateLimit(request,db))return fail('Too many requests.',429);
+      if(action==='mail'&&body.action==='connect'&&await rateLimit(request,db,user.id))return fail('Too many requests.',429);
       return reviewAction(ownerEnv,user,action,body,ctx);
     }
     if(path==='/api/organizer/qr'){
