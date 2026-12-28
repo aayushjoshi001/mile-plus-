@@ -1035,3 +1035,21 @@ input[hidden]{display:none}
 @keyframes badge-pop{from{opacity:0;transform:rotate(-30deg) scale(.4)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
 @media(max-width:680px){.anniv-badge{top:auto;bottom:122px;right:14px;width:92px}}
 @media(prefers-reduced-motion:reduce){.hero .confetti,.anniv-badge{animation:none}}
+
+/* Registration: show only the chosen category beside a short form */
+.register-layout{display:grid;gap:22px;align-items:start}
+.pick-card{cursor:default;border-radius:22px;box-shadow:0 0 0 1px #0f0f1110,0 26px 50px -26px #0f0f1166}
+.pick-card:hover{transform:none;box-shadow:0 0 0 1px #0f0f1110,0 26px 50px -26px #0f0f1166}
+.pick-card .scene{border-radius:0}
+.pick-card .card-body{background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--mist) 55%,#fff))}
+.pick-card .race-stats strong{font-size:clamp(1.2rem,6.4cqw,1.7rem)}
+.pick-card .category-info{margin-top:6px}
+.form-title{font-size:1.5rem;margin-bottom:2px}
+.register-layout form label:first-of-type{margin-top:10px}
+.register-layout form .primary{background:var(--forest,var(--accent));background-image:none;box-shadow:0 14px 28px -12px color-mix(in srgb,var(--forest,#c40f1c) 70%,transparent)}
+dialog:has(.register-layout):not(.wide) .modal-inner{max-width:1040px}
+@media(min-width:900px){.register-layout{grid-template-columns:minmax(0,.92fr) minmax(0,1fr);gap:40px}.register-layout .pick-card{position:sticky;top:0}}
+@media(max-width:899px){.register-layout .pick-card .scene{aspect-ratio:2.1}}
+.pick-card .race-stats{gap:14px}
+.pick-card .race-stats>div+div{padding-left:10%}
+.pick-card .race-stats span{white-space:nowrap}

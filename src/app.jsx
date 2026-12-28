@@ -135,11 +135,20 @@ function Registration({config,initial,showEntry}){
     showEntry(member?{prn:data.prn}:{token},data);
   }catch(ex){setError(ex.message);setBusy(false)}
  }
- return <form onSubmit={submit}>
-  <div className="subheading">Select your category</div>
-  <div className="race-options">{races.map((r,i)=><button type="button" key={i} aria-pressed={chosen===i} className={'choice c'+artIndex(r)} onClick={()=>setChosen(i)}>
-  <strong>{r.km?r.km+'K':r.name}</strong>{r.km&&<span>{r.name}</span>}<small>{money(event.fees[i])}</small></button>)}</div>
-  <Details item={races[chosen]}/>
+ const r=races[chosen];
+ return <div className={'register-layout c'+artIndex(r)}>
+  <aside className={'race-card pick-card c'+artIndex(r)} aria-label={'Selected category: '+titleFor(r)}>
+   <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={"/api/art/"+r.cover} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
+   <div className="card-body">
+    <div className="race-stats">
+     <div><span><Ticket size={16}/>Entry fee</span><strong>{money(event.fees[chosen])}</strong></div>
+     <div><span><Clock3 size={16}/>Start time</span><strong>{time(event.times[chosen])}</strong></div>
+    </div>
+    <Details item={r}/>
+   </div>
+  </aside>
+  <form onSubmit={submit}>
+  <h3 className="form-title">Your details</h3>
   <label>Full name<input required minLength={2} maxLength={80} name="name" defaultValue={member?.name} placeholder="Runner’s full name" autoComplete="name"/></label>
   <label>Mobile number<div className="phone"><span>+977</span><input type="tel" inputMode="tel" name="phone" defaultValue={member?.phone} required maxLength={10} pattern="9[678][0-9]{8}" title="Enter your 10-digit Nepal mobile number" placeholder="98XXXXXXXX" autoComplete="tel-national"/></div></label>
   <label>Email address {!config.emailRequired&&<small>(optional)</small>}<input required={!!config.emailRequired} type="email" name="email" defaultValue={member?.email?.slice(0,128)} placeholder="you@example.com" autoComplete="email" maxLength={128}/></label>
@@ -147,7 +156,8 @@ function Registration({config,initial,showEntry}){
   {mode==='offline'?<p className="demo">The club has paused payments. Please check back later.</p>:<p className="small muted">Pay by QR and confirm your payment. Your place is reserved only after the admin approves it.</p>}
   <ErrorText text={error}/>
   <button disabled={busy || mode==='offline'} className="button full primary">{busy?<Spinner/>:<QrCode size={19}/>} {busy?'Preparing QR…':'Proceed to payment · '+money(event.fees[chosen])}</button>
- </form>
+  </form>
+ </div>
 }
 function Share({event,volume}){
  const [copied,setCopied]=useState(false);

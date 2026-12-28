@@ -157,7 +157,7 @@ test('Guest sign-in, runner edit, saved preferences and registration defaults in
  assert.equal((await find('[name=name]')).value,'Sam Rana');
  assert.equal((await find('[name=phone]')).value,'9800000000');
  assert.equal((await find('[name=email]')).value,'sam@example.test');
- assert.equal((await find('.choice[aria-pressed=true] strong')).textContent,'21K');
+ assert.equal((await find('.pick-card .scene h3')).textContent,'21K');
 });
 test('Super Admin confirmation and club owner tools on desktop and mobile',async t=>{
  const {get}=setup();

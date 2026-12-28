@@ -83,14 +83,14 @@ async function run(t,width,personal=false){
  }
  for(const km of [5,10,21]){
   await click('[aria-label="Register for '+km+'K"]');
-  assert.equal(d.querySelector('.choice[aria-pressed=true] strong').textContent,km+'K');
+  assert.equal(d.querySelector('.pick-card .scene h3').textContent,km+'K');
   await click('dialog .x');
  }
  await click('.distances .text-link');
  assert.equal(d.querySelectorAll('dialog[open] .compare').length,3);
  await click('dialog .x');
  await click('[aria-label="Register for 10K"]');
- assert.equal(d.querySelector('.choice[aria-pressed=true] strong').textContent,'10K');
+ assert.equal(d.querySelector('.pick-card .scene h3').textContent,'10K');
  const fill=(sel,v)=>{const el=d.querySelector(sel);el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}))};
  fill('[name=name]','Demo Runner');fill('[name=phone]','9800000000');
  await click('dialog .primary');
