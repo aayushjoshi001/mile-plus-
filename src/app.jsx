@@ -3,19 +3,21 @@ import {MailSetup,Review,Notifications} from './Reviews.jsx';
 import {Animal,Beacon} from './Beacon.jsx';
 import {connect,runnerHeaders,logout} from './RunnerAuth.jsx';
 import {AccountButton,Profile} from './Profile.jsx';
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import QRCode from 'qrcode';
 import {Albums,AlbumDetails,AlbumManager,volumeInfo,presentVolume} from './Albums.jsx';
-import {Partners,BannerImages,BannerControls,useSlideshow} from './Movement.jsx';
+import {Partners,BannerImages,BannerControls,useSlideshow,setBrand} from './Movement.jsx';
+import {Branding} from './Branding.jsx';
+import {ConfettiRain,Prizes,PopperBurst,Welcome} from './Celebrate.jsx';
 import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
-  ListFilter, Printer, Timer, ChevronRight, Play, Images} from 'lucide-react';
+  ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck} from 'lucide-react';
 import {defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
 
 const $=document.getElementById('app');
-const nav=[['overview','Overview'],['distances','Categories'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']];
+const nav=[['overview','Overview'],['distances','Categories'],['prizes','Prizes'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']];
 const money=fee=>'NPR '+Number(fee).toLocaleString('en-US');
 const prettyDate=(v,short=false)=>new Date(v+'T12:00:00').toLocaleDateString('en-GB',{weekday:short?'short':'long',day:'numeric',month:short?'short':'long',year:'numeric'});
 const time=t=>(+t.slice(0,2)%12||12)+t.slice(2)+(+t.slice(0,2)<12?' AM':' PM');
@@ -134,11 +136,20 @@ function Registration({config,initial,showEntry}){
     showEntry(member?{prn:data.prn}:{token},data);
   }catch(ex){setError(ex.message);setBusy(false)}
  }
- return <form onSubmit={submit}>
-  <div className="subheading">Select your category</div>
-  <div className="race-options">{races.map((r,i)=><button type="button" key={i} aria-pressed={chosen===i} className={'choice c'+artIndex(r)} onClick={()=>setChosen(i)}>
-  <strong>{r.km?r.km+'K':r.name}</strong>{r.km&&<span>{r.name}</span>}<small>{money(event.fees[i])}</small></button>)}</div>
-  <Details item={races[chosen]}/>
+ const r=races[chosen];
+ return <div className={'register-layout c'+artIndex(r)}>
+  <aside className={'race-card pick-card c'+artIndex(r)} aria-label={'Selected category: '+titleFor(r)}>
+   <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={"/api/art/"+r.cover} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
+   <div className="card-body">
+    <div className="race-stats">
+     <div><span><Ticket size={16}/>Entry fee</span><strong>{money(event.fees[chosen])}</strong></div>
+     <div><span><Clock3 size={16}/>Start time</span><strong>{time(event.times[chosen])}</strong></div>
+    </div>
+    <Details item={r}/>
+   </div>
+  </aside>
+  <form onSubmit={submit}>
+  <h3 className="form-title">Your details</h3>
   <label>Full name<input required minLength={2} maxLength={80} name="name" defaultValue={member?.name} placeholder="Runner’s full name" autoComplete="name"/></label>
   <label>Mobile number<div className="phone"><span>+977</span><input type="tel" inputMode="tel" name="phone" defaultValue={member?.phone} required maxLength={10} pattern="9[678][0-9]{8}" title="Enter your 10-digit Nepal mobile number" placeholder="98XXXXXXXX" autoComplete="tel-national"/></div></label>
   <label>Email address {!config.emailRequired&&<small>(optional)</small>}<input required={!!config.emailRequired} type="email" name="email" defaultValue={member?.email?.slice(0,128)} placeholder="you@example.com" autoComplete="email" maxLength={128}/></label>
@@ -146,7 +157,8 @@ function Registration({config,initial,showEntry}){
   {mode==='offline'?<p className="demo">The club has paused payments. Please check back later.</p>:<p className="small muted">Pay by QR and confirm your payment. Your place is reserved only after the admin approves it.</p>}
   <ErrorText text={error}/>
   <button disabled={busy || mode==='offline'} className="button full primary">{busy?<Spinner/>:<QrCode size={19}/>} {busy?'Preparing QR…':'Proceed to payment · '+money(event.fees[chosen])}</button>
- </form>
+  </form>
+ </div>
 }
 function Share({event,volume}){
  const [copied,setCopied]=useState(false);
@@ -253,7 +265,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
    }catch(ex){setError(ex.message)}
    finally{loading.current=false;setBusy(false)}
  }
- useEffect(()=>{if(tab!=='list')return;load();const t=setInterval(()=>{if(!document.hidden)load()},10000);return ()=>clearInterval(t)},[tab]);
+ useEffect(()=>{load();const t=setInterval(()=>{if(!document.hidden)load()},10000);return ()=>clearInterval(t)},[tab]);
  async function save(e){
    e.preventDefault();setBusy(true);setError('');setMessage('');
    try{
@@ -266,23 +278,32 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
  const confirmed=selectedEntries.filter(r=>r.mode==='live'&&r.status==='paid');
  const waiting=selectedEntries.filter(e=>e.review==='waiting'&&e.status==='pending');
  const rows=(filter==='review'?waiting:filter==='paid'?confirmed:filter==='all'?selectedEntries:selectedEntries.filter(e=>filter==='test'?e.mode!=='live':e.status==='pending'&&e.mode==='live'));
+ const allWaiting=entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live');
+ const approvals=waiting.filter(e=>e.mode==='live').sort((a,b)=>new Date(a.reported_at)-new Date(b.reported_at));
+ const card=r=><div className="runner" key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}><span className="runner-category"><i/>{entryLabel(r)}</span><b>{r.name}</b><strong>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':'Pending'} · {money(r.fee)}</strong><span>{r.phone} {r.email}</span><small>{r.beacon&&'Beacon #'+String(r.beacon).padStart(4,'0')+' · '}{r.prn}{r.trace&&' · '+r.trace}</small><Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/></div>;
  function download(){
   function cell(v){let s=String(v??'');return '"'+(/^[\s=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'}
   const csv=[Object.keys(rows[0]).join(','),...rows.map(r=>Object.entries(r).map(([key,val])=>cell(key.endsWith('_at')&&val?new Date(val).toISOString():val)).join(','))].join('\r\n');
   saveFile('\uFEFF'+csv,'text/csv;charset=utf-8','mile-plus-'+filter+'.csv')
  }
  return <>
-  <div className="tabs">{[['event','Event'],['payments','Payments'],['albums','Albums'],['list','Runners']].map(([v,t])=><button key={v} aria-pressed={tab===v} onClick={()=>{setTab(v);setError('');setMessage('')}}>{t}</button>)}</div>
+  <div className="tabs">{[['event','Event & fees'],['payments','Payments'],['albums','Albums'],['approvals','Approvals'],['list','Runners'],['brand','Branding']].map(([v,t])=><button key={v} aria-pressed={tab===v} onClick={()=>{setTab(v);setError('');setMessage('')}}>{t}{v==='approvals'&&allWaiting.length>0&&<span className="tab-count" aria-label={allWaiting.length+' pending'}>{allWaiting.length}</span>}</button>)}</div>
   {tab==='albums'?<AlbumManager albums={albums} save={saveAlbum} initial={initialVolume} request={request}/>:tab==='event'?<form onSubmit={save} onChange={()=>setMessage('')}>
     <div className="cols"><label>Event name, first line<input name="title" maxLength={15} required defaultValue={event.title}/></label><label>Second line<input name="subtitle" maxLength={15} required defaultValue={event.subtitle}/></label></div>
     <div className="cols"><label>Race date<input type="date" required name="date" defaultValue={event.date}/></label><label>Start location<input required name="venue" maxLength={56} defaultValue={event.venue}/></label></div>
     <label>Beacon pickup location<input name="pickup" maxLength={120} placeholder="Leave blank to announce later" defaultValue={event.pickup||''}/></label>
     <fieldset className="art-fieldset" disabled={busy}><CategoryEditor key={JSON.stringify([event.categories,event.fees,event.times,event.categoryColors])} event={event}/></fieldset>
     <label className="toggle"><input type="checkbox" name="open" defaultChecked={event.open}/> Accept registrations until the first start</label>
-    <p className="muted small">Manual approval only. Set your QR in Payments and review reported payments in Runners.</p>
+    <p className="muted small">Manual approval only. Set your QR in Payments and approve runners who have paid in Approvals.</p>
     <ErrorText text={error}/>{message&&<p className="notice" role="status">{message}</p>}
     <button disabled={busy} className="button full primary">{busy?<Spinner/>:<Check/>}Save event</button>
-  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:<>
+  </form>:tab==='payments'?<Payments config={config} request={request} update={update} saveFile={saveFile}/>:tab==='brand'?<Branding event={event} request={request} update={update} role={config.member?.role}/>:tab==='approvals'?<>
+    <div className="approvals-head"><div><h3>Pending approvals</h3><p className="muted small">Runners who say they have paid. Match each one to the incoming credit in Fonepay, then approve.</p></div><button aria-label="Refresh" title="Refresh" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button></div>
+    <CategoryFilter event={event} entries={entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live')} value={tier} select={setTier}/>
+    <div className="totals approvals-total"><span>{approvals.length} awaiting approval</span><span>{money(approvals.reduce((n,r)=>n+r.fee,0))} to verify</span></div>
+    <ErrorText text={error}/>
+    {!approvals.length?<div className="empty approvals-empty"><ShieldCheck size={34}/><h3>No payments to approve</h3><p>{busy?'Checking entries…':'When a runner confirms payment, they appear here.'}</p></div>:approvals.map(card)}
+  </>:<>
     <CategoryFilter event={event} entries={entries} value={tier} select={setTier}/>
     <MailSetup onChange={emailRequired=>update(old=>({...old,emailRequired}))} request={request} expanded={location.hash==='#emails'}/>
     <button className="queue-summary" aria-pressed={filter==='review'} onClick={()=>{setFilter(filter==='review'?'all':'review')}}><Clock3 size={19}/>{waiting.length} awaiting review <b>{filter==='review'?'All statuses':'Review payments'}</b></button>
@@ -292,7 +313,7 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button></div>
     <ErrorText text={error}/>
     <p className="muted small">Only entries you approve count as paid. Confirm the incoming credit in Fonepay before approving.</p>
-    {!rows.length?<p className="empty">{busy?'Checking entries…':'No entries in this view.'}</p>:rows.map(r=><div className="runner" key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}><span className="runner-category"><i/>{entryLabel(r)}</span><b>{r.name}</b><strong>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':'Pending'} · {money(r.fee)}</strong><span>{r.phone} {r.email}</span><small>{r.beacon&&'Beacon #'+String(r.beacon).padStart(4,'0')+' · '}{r.prn}{r.trace&&' · '+r.trace}</small><Review key={r.review+'-'+r.reported_at} r={r} request={request} reload={load}/></div>)}
+    {!rows.length?<p className="empty">{busy?'Checking entries…':'No entries in this view.'}</p>:rows.map(card)}
    </>}
  </>
 }
@@ -317,26 +338,29 @@ function Faq({config}){
  ];
  return <section className="wrap info-grid faq" id="faq"><h2>FAQs</h2><div>{items.map(([q,a])=><details key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div></section>
 }
-function Header({entries,member,profile,loaded}){
+function Header({entries,member,profile,loaded,showPrizes}){
  const [menu,setMenu]=useState(false),[active,setActive]=useState('overview');
+ const links=nav.filter(([id])=>id!=='prizes'||showPrizes);
  useEffect(()=>{
    const track=()=>{
-    const anchored=[...nav].reverse().find(([id])=>(document.getElementById(id)?.getBoundingClientRect().top??999)<160);
+    const anchored=[...links].reverse().find(([id])=>(document.getElementById(id)?.getBoundingClientRect().top??999)<160);
     setActive(window.innerHeight+window.scrollY>=document.body.offsetHeight-10?'faq':anchored?.[0]||'overview');
    };
    const escape=ev=>{if(ev.key==='Escape')setMenu(false)};
    track();window.addEventListener('scroll',track,{passive:true});window.addEventListener('keydown',escape);
    return ()=>{window.removeEventListener('scroll',track);window.removeEventListener('keydown',escape)};
- },[]);
+ },[showPrizes]);
  return <header><div className="wrap navbar">
-  <Logo/><nav className={menu?'visible':''} aria-label="Main">{nav.map(([id,t])=><a href={'#'+id} key={id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{t}</a>)}</nav>
+  <Logo/><nav className={menu?'visible':''} aria-label="Main">{links.map(([id,t])=><a href={'#'+id} key={id} aria-current={active===id?'location':undefined} onClick={()=>setMenu(false)}>{t}</a>)}</nav>
   <div className="account-actions"><button className="my-entry" disabled={!loaded} onClick={()=>{setMenu(false);entries()}}><Ticket size={19}/>My entry</button>
   <AccountButton member={member} loaded={loaded} open={()=>{setMenu(false);profile()}}/>
   <button className="iconbtn menu" aria-label={menu?'Close menu':'Open menu'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div>
  </div></header>
 }
 function Hero({event,open,showFilm,blocked}){
- const slideshow=useSlideshow(heroPhotos.length,blocked);
+ const custom=event.brand?.banners||[];
+ const items=custom.length?custom.map(id=>[id,event.title+' '+event.subtitle+' banner','/api/art/'+id]):heroPhotos;
+ const slideshow=useSlideshow(items.length,blocked);
  const [widths,setWidths]=useState([1,1]);
  const title=useRef(null);
  useEffect(()=>{
@@ -347,8 +371,10 @@ function Hero({event,open,showFilm,blocked}){
   resize();document.fonts.ready.then(resize);window.addEventListener('resize',resize);
   return ()=>window.removeEventListener('resize',resize);
  },[event.title,event.subtitle]);
- return <section className="hero" aria-label="Run overview" {...slideshow.swipe}>
-  <BannerImages items={heroPhotos} state={slideshow}/>
+ const year=/(\d+)\s*(st|nd|rd|th)\b/i.exec(event.title+' '+event.subtitle),party=event.theme==='celebration';
+ return <section className={'hero'+(party?' celebrate':'')} aria-label="Run overview" {...slideshow.swipe}>
+  <BannerImages items={items} state={slideshow}/>
+  {party&&<><div className="confetti" aria-hidden="true"/>{year&&<div className="anniv-badge" aria-hidden="true"><b>{year[1]}<sup>{year[2].toLowerCase()}</sup></b><span>Anniversary</span></div>}</>}
   <div className="wrap intro">
    <div className={'status'+(!open?' closed':'')}><i/>{open?'Registration open':'Registration closed'}</div>
    <h1 ref={title} aria-label={event.title+' '+event.subtitle}>{[event.title,event.subtitle].map((line,i)=><span key={i} style={{transform:'scaleX('+widths[i]+') skewX(-8deg)'}}>{line}</span>)}</h1>
@@ -356,7 +382,7 @@ function Hero({event,open,showFilm,blocked}){
    <div className="actions"><a className="button signup" href="#distances">{open?'Register now':'View categories'}</a>
     <button className="watch" onClick={showFilm}><span className="play"><Play fill="currentColor" size={16}/></span>Watch reel</button>
    </div>
-   <BannerControls items={heroPhotos} state={slideshow}/>
+   <BannerControls items={items} state={slideshow}/>
   </div>
  </section>
 }
@@ -410,13 +436,18 @@ function App(){
    if(organizer&&location.hash==='#emails')setModal({id:'organizer',tab:'list'});
    if(organizer&&location.hash==='#categories')setModal({id:'organizer',tab:'event'});
    if(organizer&&location.hash==='#runners')setModal({id:'organizer',tab:'list'});
-   if(organizer&&location.hash==='#reviews')setModal({id:'organizer',tab:'list',reviewsOnly:true});
+   if(organizer&&location.hash==='#reviews')setModal({id:'organizer',tab:'approvals'});
    if(location.hash==='#profile')setModal({id:'profile'});
    if(organizer&&location.hash==='#payments')setModal({id:'organizer',tab:'payments'});
   };
   openLink();window.addEventListener('hashchange',openLink);
   return ()=>window.removeEventListener('hashchange',openLink);
  },[loaded,organizer]);
+ setBrand(event.brand);
+ const celebrate=event.theme==='celebration';
+ const [burst,setBurst]=useState(0);
+ const fireBurst=useCallback(()=>setBurst(n=>n+1),[]);
+ useEffect(()=>{document.documentElement.dataset.theme=event.theme||'normal'},[event.theme]);
  const races=categories(event);
  const preferred=Math.max(0,races.findIndex(r=>r.id===String(member?.distance)));
  const myEntries=()=>setModal({id:'entries'});
@@ -430,7 +461,10 @@ function App(){
   setModal(null)
  };
  return <div id="overview">
-   <Header entries={myEntries} profile={profile} member={member} loaded={loaded}/>
+   {celebrate&&<ConfettiRain/>}
+   {burst>0&&<PopperBurst key={burst}/>}
+   {celebrate&&loaded&&<Welcome event={event} onOpen={fireBurst}/>}
+   <Header entries={myEntries} profile={profile} member={member} loaded={loaded} showPrizes={event.brand?.showPrizes===true}/>
    {loaded&&config.signedIn!==undefined&&<Notifications request={request} member={member} keys={saved} entries={myEntries} paused={!!modal}/>}
    <main>
     <Hero blocked={!!modal} showFilm={()=>setModal({id:'film'})} event={event} open={open&&mode!=='offline'}/>
@@ -453,6 +487,7 @@ function App(){
       </div></article>)}
      </div>
     </section>
+    {event.brand?.showPrizes===true&&<Prizes event={event} onReach={celebrate?fireBurst:undefined}/>}
     <RaceDay event={event}/>
     <Albums albums={albums} photos={photos} open={openAlbum} failed={albumError} retry={loadAlbums} instagram={<InstagramLink/>}/>
     <Faq config={config}/>

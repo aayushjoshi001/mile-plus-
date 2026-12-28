@@ -93,7 +93,7 @@ function LinkEntries({member,tokens,request,done,forget}){
    <button className="button full primary" disabled={busy}>{busy?'Linking…':'Link matching entries'}</button>
  </form>
 }
-const tools=[['event','Event & fees',CalendarDays],['payments','Payments',QrCode],['albums','Albums',Images],['list','Runners',UsersRound]];
+const tools=[['event','Event & fees',CalendarDays],['payments','Payments',QrCode],['albums','Albums',Images],['approvals','Approvals',ShieldCheck],['brand','Branding',Images],['list','Runners',UsersRound]];
 export function Profile({races,Modal,close,member,update,request,entries,register,manage,tokens,forget,offline,runnerAuth}){
  const category=races.find(r=>r.id===String(member?.distance));
  const preference=category?.km&&races.filter(r=>r.km===category.km).length===1?category.km+'K':category?.name;

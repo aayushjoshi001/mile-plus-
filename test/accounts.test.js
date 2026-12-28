@@ -157,7 +157,7 @@ test('Guest sign-in, runner edit, saved preferences and registration defaults in
  assert.equal((await find('[name=name]')).value,'Sam Rana');
  assert.equal((await find('[name=phone]')).value,'9800000000');
  assert.equal((await find('[name=email]')).value,'sam@example.test');
- assert.equal((await find('.choice[aria-pressed=true] strong')).textContent,'21K');
+ assert.equal((await find('.pick-card .scene h3')).textContent,'21K');
 });
 test('Super Admin confirmation and club owner tools on desktop and mobile',async t=>{
  const {get}=setup();
@@ -171,7 +171,7 @@ test('Super Admin confirmation and club owner tools on desktop and mobile',async
  const club=await view(t,get,owner,360);
  assert.equal((await club.find('dialog h2')).textContent,'Admin profile');
  assert.equal(club.d.querySelector('.access-link'),null);
- assert.equal(club.d.querySelectorAll('.club-tools button').length,4);
+ assert.equal(club.d.querySelectorAll('.club-tools button').length,6);
  await club.click('.club-tools button:nth-child(3)');
  assert.equal((await club.find('.tabs [aria-pressed=true]')).textContent,'Albums');
  await page.click('.access-link');await page.click('.admin-access .outline');
@@ -406,7 +406,6 @@ test('Mobile runner submits, organizer reviews by tier, and runner sees the appr
  await panel.click('[data-category="10"]');
  assert.equal(panel.d.querySelector('.runner-filter [aria-pressed=true]').dataset.category,'10');
  assert.match(panel.d.querySelector('.runner-category').textContent,/Rhino/);
- await panel.click('.queue-summary');
  assert.equal(panel.d.querySelector('.runner-filter [aria-pressed=true]').dataset.category,'10');
  await panel.click('[data-category="all"]');
  await panel.click('.review-box .outline');

@@ -3,7 +3,7 @@ import {report,reviewAction,runnerMail,validEmail} from './reviews.js';
 import {runnerIdentity,authSettings,configureAuth,standalone} from './supabase.js';
 import {identity,memberView,accountAPI} from './accounts.js';
 import {albumAPI} from './albums.js';
-import { defaults, isOpen, races, categories } from '../src/event.js';
+import { defaults, isOpen, races, categories, themes } from '../src/event.js';
 import { hash, hex } from './payment.js';
 
 import {checkoutMode, getProfile, publicConfig, setProfile} from './personal.js';
@@ -142,6 +142,8 @@ export async function api(request,ownerEnv,ctx){
       if(!event)return fail('Check your event details. Give each category a unique name and distance combination, a positive whole-rupee fee and a start time.');
       const previous=await settings(db);
       event.categoryColors={...previous.categoryColors};
+      if(previous.brand)event.brand=previous.brand;
+      if(previous.theme)event.theme=previous.theme;
       for(const {id} of event.categories){
         const color=body.categoryColors?.[id];
         if(color===undefined)continue;
@@ -149,6 +151,34 @@ export async function api(request,ownerEnv,ctx){
         event.categoryColors[id]=color.toLowerCase();
       }
       if(!await knownArt(db,event.categories))return fail('Upload the selected images again.');
+      await mutate(db,'INSERT INTO race_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config',JSON.stringify(event));
+      return configReply(env,event);
+    }
+    if(path==='/api/organizer/brand'){
+      const ids=Array.isArray(body.banners)?body.banners:null,logos=Array.isArray(body.partners)?body.partners:null;
+      if(!ids||!logos||ids.length>6||logos.length>12||!ids.every(imageId)||new Set(ids).size!==ids.length)return fail('Check the banner photos.');
+      const partners=[];
+      for(const p of logos){
+        const name=str(p?.name),w=Number(p?.w),h=Number(p?.h);
+        if(!imageId(p?.id)||name.length<2||name.length>60||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>4000||h>4000)return fail('Give every logo a name and image.');
+        partners.push({id:p.id,name,w,h});
+      }
+      if(!await knownArt(db,[...ids.map(id=>({cover:id})),...partners.map(p=>({cover:p.id}))]))return fail('Upload the images again.');
+      let prizes;
+      if(body.prizes!==undefined){
+        if(!Array.isArray(body.prizes)||body.prizes.length!==3)return fail('Fill in the three prizes.');
+        prizes=body.prizes.map(p=>({reward:str(p?.reward).slice(0,70),note:str(p?.note).slice(0,140)}));
+        if(prizes.some(p=>!p.reward))return fail('Give every prize a name.');
+      }
+      const previous=await settings(db);
+      const event={...previous,brand:{...previous.brand,banners:ids,partners,...(prizes?{prizes}:{}),...(typeof body.showPrizes==='boolean'?{showPrizes:body.showPrizes}:{})}};
+      await mutate(db,'INSERT INTO race_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config',JSON.stringify(event));
+      return configReply(env,event);
+    }
+    if(path==='/api/organizer/theme'){
+      if(user?.role!=='super_admin')return fail('Only the Super Admin can change the site theme.',403);
+      if(!themes.some(t=>t.id===body.theme))return fail('Choose one of the listed themes.');
+      const event={...await settings(db),theme:body.theme};
       await mutate(db,'INSERT INTO race_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config',JSON.stringify(event));
       return configReply(env,event);
     }

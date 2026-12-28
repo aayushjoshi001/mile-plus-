@@ -56,9 +56,7 @@ test('Six-second banner timer loops, pauses and stops for an open dialog. Only f
   for(let tries=0;tries<60&&!d.querySelector('.banner-frame.current img').src.endsWith('/'+expected+'.webp');tries++)await delay(10);
   assert.equal(d.querySelector('.banner-frame.current img').getAttribute('src'),'/'+expected+'.webp');
  }
- await click('.banner-controls .motion-button');assert.equal(timers.size,0);
- await click('.banner-controls .motion-button');assert.equal(timers.size,1);
- await click('.partners .motion-button');assert.equal(d.querySelector('.logo-track').style.animationPlayState,'paused');
+ assert.equal(d.querySelectorAll('.motion-button').length,0);
  await click('.watch');assert.equal(timers.size,0);
  await click('.x');assert.equal(timers.size,1);
 });
