@@ -455,7 +455,7 @@ test('Mobile runner submits, organizer reviews by tier, and runner sees the appr
  const mobile=await view(t,get,runner,360,'#entries');
  await mobile.click('.ticket-card');
  await mobile.click('.report-box .primary');
- assert.match((await mobile.find('.report-box[role=status]')).textContent,/under review/);
+ assert.match((await mobile.find('.ticket-summary.st-review')).textContent,/Under review/);
  const panel=await view(t,get,dev,1280,'#reviews');
  await panel.find('.review-box');
  await panel.click('[data-category="5"]');assert.equal(panel.d.querySelector('.review-box'),null);

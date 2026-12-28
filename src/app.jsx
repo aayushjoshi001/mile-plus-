@@ -251,10 +251,10 @@ function Checkout({initial,access,event,onClose}){
   if(entry.qr)QRCode.toDataURL(entry.qr,{width:660,margin:4,errorCorrectionLevel:'M'}).then(setQr).catch(()=>setError('Unable to display the QR. Open My ticket and retry.'));
  },[entry.qr]);
  const date=prettyDate(event.date,true);
- const paying=pending&&personal&&!entry.review&&!!entry.qr;
+ const paying=pending&&personal&&!entry.review&&!!entry.qr,reviewing=pending&&personal&&entry.review==='waiting';
  return <Modal title={paying?'Pay & register':pending?(entry.review?'Your ticket · payment review':'Your ticket · payment'):mode==='live'?'Your ticket':'Test ticket'} onClose={onClose}>
    <div className="checkout">
-    {paying?<PersonalCheckout simple entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<>
+    {reviewing?<TicketSummary entry={entry} event={event}/>:paying?<PersonalCheckout simple entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<>
     <TicketSummary entry={entry} event={event}/>
     {pending?<><div className="pay-amount"><strong>{money(fee)}</strong><span>{entryLabel(entry)} · {name}</span></div>
       {personal?<PersonalCheckout entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<p className="demo">This old checkout is closed. If you already paid, contact the club with this reference before paying again.</p>}
