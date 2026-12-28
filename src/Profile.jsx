@@ -98,7 +98,7 @@ export function Profile({races,Modal,close,member,update,request,entries,registe
  const category=races.find(r=>r.id===String(member?.distance));
  const preference=category?.km&&races.filter(r=>r.km===category.km).length===1?category.km+'K':category?.name;
  const [section,setSection]=useState(()=>isRecovering()?'password':'home'),[message,setMessage]=useState('');
- if(!member)return <Modal title="Sign in" variant="member-dialog" onClose={close}>
+ if(!member)return <Modal title="Sign in" variant="member-dialog full" onClose={close}>
   <div className="member-banner guest-banner runner"><span className="member-badge">Mile Plus Run Club</span><strong>Welcome</strong><span>Chitwan, Nepal</span></div>
   <p>Register, track your payments and open your race passes.</p>
   {runnerAuth&&<RunnerAuth/>}
@@ -111,7 +111,7 @@ export function Profile({races,Modal,close,member,update,request,entries,registe
  const change=section=>{setMessage('');setSection(section)};
  const done=(next,feedback)=>{update(next);setMessage(feedback);setSection('home')};
  const personal=active==='runner';
- return <Modal key={section} title={titles[section]} variant="member-dialog" onClose={close}>
+ return <Modal key={section} title={titles[section]} variant="member-dialog full" onClose={close}>
   {section!=='home'?<>
    <button className="member-back" onClick={()=>change('home')}><UserRound size={16}/>Back to profile</button>
    {section==='password'&&<NewPassword done={()=>done(member,'Password changed.')}/>}

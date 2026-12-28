@@ -470,7 +470,7 @@ test('Mobile runner submits, organizer reviews by tier, and runner sees the appr
  Object.defineProperty(mobile.d,'hidden',{value:false});
  await mobile.click('dialog .x');
  await mobile.find('.payment-alert');await mobile.click('.payment-alert button');
- await mobile.click('.ticket-card');assert.match((await mobile.find('.beacon')).textContent,/Payment verified/);
+ await mobile.click('.ticket-card');assert.match((await mobile.find('.approved')).textContent,/Congratulations/);
 });
 
 test('Super Admin adds a team without replacing the first admin and revokes each independently',async()=>{

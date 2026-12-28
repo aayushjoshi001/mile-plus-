@@ -1694,3 +1694,47 @@ dialog.leave-payment[open]{width:min(400px,calc(100vw - 32px))!important;height:
 .controls.runner-controls{grid-template-columns:1fr auto auto}
 .runner-controls .iconbtn{justify-self:start}
 @media print{.status-filter,.show-all{display:none!important}}
+
+/* Approved ticket */
+.approved{position:relative;display:grid;gap:16px;text-align:left;--category-color:#15803d}
+.approved-seal{position:absolute;top:-4px;right:0;display:inline-flex;align-items:center;gap:6px;padding:8px 14px 8px 10px;border-radius:999px;background:#15803d;color:#fff;font-weight:800;font-size:.9rem;box-shadow:0 10px 20px -8px #15803dcc,0 0 0 4px #fff}
+.approved-hero{padding-top:6px}
+.approved-hero h3{margin:0;font:400 clamp(2rem,8vw,2.8rem)/1 Anton,Impact,sans-serif;text-transform:uppercase;color:var(--category-color);padding-right:110px}
+.approved-hero p{margin:6px 0 0;color:var(--muted)}
+.approved-art{width:100%;max-height:240px;object-fit:contain;border-radius:16px}
+.approved-code{display:grid;gap:4px;padding:14px;border-radius:16px;text-align:center;background:color-mix(in srgb,var(--category-color) 10%,#fff);border:2px solid var(--category-color)}
+.approved-code small{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.approved-code strong{font:400 2.4rem/1 Anton,Impact,sans-serif;letter-spacing:.06em;color:var(--category-color)}
+.approved-facts{grid-template-columns:1fr;gap:0;border:0;padding:0}
+.approved-facts div{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #e5e7eb}
+.approved-facts dt{margin:0}
+.approved-inc{padding:14px;border-radius:16px;background:#f4f9f5}
+.approved-inc b{display:block;margin-bottom:8px}
+.approved-inc ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.approved-inc li{display:flex;gap:8px;align-items:center;font-weight:600}.approved-inc li svg{color:#15803d;flex:none}
+/* My ticket list: tick + what's included */
+.ticket-tick{position:absolute;top:10px;right:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:6px 12px 6px 8px;border-radius:999px;background:#15803d;color:#fff;font-weight:800;font-size:.78rem;box-shadow:0 8px 16px -8px #15803d}
+.ticket-card.st-approved .ticket-side{padding-top:44px}
+.ticket-includes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ticket-includes i{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:.76rem;font-weight:650;padding:4px 9px;border-radius:999px;background:#eef6f0;color:#14693d}
+
+/* Approved ticket: same design as the downloaded image, in an outline box */
+.approved-card{border:4px solid var(--category-color);border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 18px 36px -22px #000a}
+.approved-band{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 18px 18px;background:var(--category-color);color:#fff;border-bottom:8px solid #00000026}
+.approved-band small{display:block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.approved-band h3{margin:6px 0 4px;font:400 clamp(1.7rem,7vw,2.4rem)/1 Anton,Impact,sans-serif;text-transform:uppercase;color:#fff;padding:0}
+.approved-band p{margin:0;font-weight:650;font-size:.95rem}
+.approved .approved-seal{position:static;flex:none;display:grid;justify-items:center;gap:6px;padding:0;background:none;box-shadow:none;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.approved-seal i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#15803d;color:#fff;box-shadow:0 0 0 5px #fff}
+.approved-body{display:grid;gap:14px;padding:18px}
+.approved-code{background:#f4f4f4}
+.approved-facts div{grid-template-columns:120px 1fr}
+.approved-inc{background:none;padding:0}
+.approved-inc li svg{color:#15803d}
+.approved-foot{margin:0;color:var(--muted);font-size:.85rem;font-weight:600}
+
+/* My tickets and a single ticket fill the whole screen */
+dialog.full,dialog.full:not(.wide){position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;border-radius:0!important;border:0!important}
+dialog.full .modal-inner{max-width:720px!important;margin-inline:auto;padding:28px 22px 56px}
+@media(max-width:760px){dialog.full .modal-inner{padding:18px 14px 44px}}
+dialog.full.wide .modal-inner{max-width:1000px!important;padding:28px 28px 56px}

@@ -1,6 +1,7 @@
 import {Details,CategoryEditor,categoryData,CategoryFilter} from './Categories.jsx';
 import {Review,Notifications} from './Reviews.jsx';
-import {Animal,Beacon} from './Beacon.jsx';
+import {Animal} from './Beacon.jsx';
+import {ApprovedTicket} from './Approved.jsx';
 import {connect,runnerHeaders,logout} from './RunnerAuth.jsx';
 import {AccountButton,Profile} from './Profile.jsx';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -131,7 +132,7 @@ function Modal({title,heading,onClose,children,wide=false,variant}){
   const dialog=ref.current;dialog.showModal();document.body.style.overflow='hidden';
   return ()=>{dialog.close();document.body.style.overflow=''};
  },[]);
- return <dialog ref={ref} className={wide?'wide':variant} aria-label={title} onCancel={ev=>{ev.preventDefault();onClose()}} onClick={ev=>{if(ev.target===ev.currentTarget)onClose()}}>
+ return <dialog ref={ref} className={[wide&&'wide',variant].filter(Boolean).join(' ')||undefined} aria-label={title} onCancel={ev=>{ev.preventDefault();onClose()}} onClick={ev=>{if(ev.target===ev.currentTarget)onClose()}}>
    <div className="modal-inner"><div className="modal-title">{heading||<h2>{title}</h2>}<button className="iconbtn x" aria-label="Close" onClick={onClose}><X/></button></div>{children}</div>
  </dialog>;
 }
@@ -201,6 +202,10 @@ const statusIcon={approved:BadgeCheck,test:BadgeCheck,review:Clock3,check:Triang
 function StatusBadge({entry}){
  const s=ticketStatus(entry),Icon=statusIcon[s.key];
  return <em className={'status-badge st-'+s.key}><Icon size={15}/>{s.label}</em>
+}
+function ticketIncludes(e){
+ const l=(e.category_includes||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ return l.length?<span className="ticket-includes">{l.map((x,i)=><i key={i}><Check size={12}/>{x}</i>)}</span>:null
 }
 function TicketSummary({entry,event}){
  const s=ticketStatus(entry),steps=['Registered','Payment review','Approved'];
@@ -291,11 +296,11 @@ function Checkout({initial,access,event,onClose,resumed}){
   hold();addEventListener('popstate',back);
   return()=>removeEventListener('popstate',back);
  },[paying]);
- return <><Modal title={paying?'Pay & register':pending?(entry.review?'Your ticket · payment review':'Your ticket · payment'):mode==='live'?'Your ticket':'Test ticket'} onClose={paying?()=>setLeaving(true):onClose}>
+ return <><Modal title={paying?'Pay & register':pending?(entry.review?'Your ticket · payment review':'Your ticket · payment'):mode==='live'?'Your ticket':'Test ticket'} onClose={paying?()=>setLeaving(true):onClose} variant="full">
    <div className="checkout">
     {paying&&resumed&&<p className="notice" role="status">Welcome back! Finish your payment here. If you already paid, just press Confirm payment & register.</p>}
     {reviewing?<TicketSummary entry={entry} event={event}/>:paying?<PersonalCheckout simple entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<>
-    <TicketSummary entry={entry} event={event}/>
+    {pending&&<TicketSummary entry={entry} event={event}/>}
     {pending?<><div className="pay-amount"><strong>{money(fee)}</strong><span>{entryLabel(entry)} · {name}</span></div>
       {personal?<PersonalCheckout entry={entry} access={access} request={request} qr={qr} busy={busy} refresh={check} check={check}/>:<p className="demo">This old checkout is closed. If you already paid, contact the club with this reference before paying again.</p>}
       <ErrorText text={error}/>
@@ -303,12 +308,8 @@ function Checkout({initial,access,event,onClose,resumed}){
       <div className="reference">Reference · {prn}</div>
       <p className="muted small">{access.prn?'Sign in to reopen My ticket on any device.':'You can return through My ticket on this device.'}</p>
       </>:<>
-      <Beacon entry={entry} event={event} date={date} start={time(entry.category_time||event.times[0])} money={money}/>
-      <p className="small muted">{mode==='live'?'Keep your entry pass for race day.':'This test pass is not valid for race entry.'}</p>
-      <button className="button full primary" onClick={()=>window.print()}><Printer size={18}/> Print or save pass</button>
-      <button className="button full outline" onClick={onClose}>Done</button>
+      <ApprovedTicket entry={entry} event={event} date={date} start={time(entry.category_time||event.times[0])} onClose={onClose} save={saveFile}/>
      </>}
-     <Details item={{includes:entry.category_includes,description:entry.category_description}}/>
     </>}
     </div>
  </Modal>
@@ -347,8 +348,9 @@ function MyEntries({showEntry,register,open,member}){
   return ()=>{clearTimeout(id);document.removeEventListener('visibilitychange',resume)};
  },[underReview,busy,list]);
  return <>{!list?!error&&<Spinner/>:list.length?<><p className="muted">{member?'Tickets saved to your profile. Tap one to see its details.':'Tickets saved on this device. Tap one to see its details.'}</p>{list.map(({access,entry:e})=>{const st=ticketStatus(e);return <button disabled={busy} key={e.prn} className={'ticket-card st-'+st.key} onClick={()=>select(access,e)}>
+   {(st.key==='approved')&&<span className="ticket-tick"><Check size={16} strokeWidth={3.4}/>Approved</span>}
    <span className="ticket-stub"><b>{e.distance?e.distance+'K':(e.category_name||'?').slice(0,1)}</b><small>{e.mode==='live'?'Ticket':'Test'}</small></span>
-   <span className="ticket-main"><b>{e.name}</b><small>{entryLabel(e)}</small><StatusBadge entry={e}/><span className="ticket-hint">{st.hint}</span></span>
+   <span className="ticket-main"><b>{e.name}</b><small>{entryLabel(e)}</small><StatusBadge entry={e}/><span className="ticket-hint">{st.hint}</span>{ticketIncludes(e)}</span>
    <span className="ticket-side"><b>{money(e.fee)}</b><ChevronRight/></span>
   </button>})}</>:!error&&<div className="empty"><Ticket size={44}/><h3>No tickets yet</h3><p>{member?'Your registrations, payment status and race passes will appear here.':'Once you register, you can find your payment QR and entry pass here on this device.'}</p></div>}
  {error&&<><ErrorText text={error}/><button className="button outline" onClick={load}>Retry</button></>}
@@ -666,8 +668,8 @@ function App(){
    {modal?.id==='album'&&<PhotoAlbum initial={modal.index} info={selected} back={()=>openAlbum(modal.volume)} onClose={close}/>}
    {modal?.id==='register'&&<Modal title="Runner details" onClose={close}><Registration config={config} initial={modal.index} showEntry={view}/></Modal>}
    {modal?.id==='entry'&&<Checkout initial={modal.entry} access={modal.access} event={event} onClose={close} resumed={modal.resumed}/>}
-   {modal?.id==='entries'&&<Modal title="My tickets" onClose={close}><MyEntries member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
-   {modal?.id==='organizer'&&organizer&&<Modal title="Organizer" onClose={close} wide><Organizer key={modal.tab} config={config} update={setConfig} initialTab={modal.tab} albums={albums} saveAlbum={saveAlbum} initialVolume={modal.volume} reviewsOnly={modal.reviewsOnly}/></Modal>}
+   {modal?.id==='entries'&&<Modal title="My tickets" onClose={close} variant="full"><MyEntries member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
+   {modal?.id==='organizer'&&organizer&&<Modal title="Organizer" onClose={close} wide variant="full"><Organizer key={modal.tab} config={config} update={setConfig} initialTab={modal.tab} albums={albums} saveAlbum={saveAlbum} initialVolume={modal.volume} reviewsOnly={modal.reviewsOnly}/></Modal>}
    {modal?.id==='compare'&&<Modal title="Compare categories" onClose={close} wide><p className="muted">All races start at {event.venue} on {prettyDate(event.date,true)}.</p>
     <div className="comparison">{races.map((r,i)=><div className={'compare c'+artIndex(r)} key={r.id}><strong>{r.km?r.km+'K':'—'}</strong><div><b>{r.name}</b><span>{time(event.times[i])} · {money(event.fees[i])}</span><Details item={r}/></div><button className="button dark mini" onClick={()=>register(i)} disabled={!open||!loaded||mode==='offline'}>{open&&mode!=='offline'?'Select':'Closed'}</button></div>)}</div></Modal>}
  </div>;
