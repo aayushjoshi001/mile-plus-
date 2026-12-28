@@ -1817,3 +1817,6 @@ dialog.full.wide .modal-inner:has(.card-grid){max-width:none!important;width:100
  .print-sheet th:nth-child(6),.print-sheet td:nth-child(6){width:20%}
 }
 @page{margin:10mm}
+
+.film .reel-frame{display:block;width:100%;aspect-ratio:9/16;max-height:calc(95dvh - 125px);border:0;background:#070707}
+.branding .hero-edit .wide-field{grid-column:1/-1}

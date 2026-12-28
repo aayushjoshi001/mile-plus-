@@ -16,7 +16,7 @@ import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
   ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck, Compass, ChevronDown, ChevronLeft, Clapperboard, TriangleAlert, Wallet} from 'lucide-react';
-import {artUrl,defaults,categories,categoryColor,artIndex,titleFor,entryLabel,isOpen} from './event.js';
+import {artUrl,defaults,categories,categoryColor,artIndex,titleFor,entryLabel,reelSource,isOpen} from './event.js';
 
 const $=document.getElementById('app');
 const nav=[['overview','Overview'],['distances','Categories'],['prizes','Prizes'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']];
@@ -92,7 +92,12 @@ function InstagramLink({href=instagram,children='@mile_plusrc'}){
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.8" cy="6.3" r="1.15" fill="currentColor" stroke="none"/></svg>
   {children}</a>
 }
-function Film({onClose}){
+function Film({onClose,url}){
+ const reel=reelSource(url);
+ if(reel)return <Modal title="Watch reel" onClose={onClose} variant="film">
+  {reel.kind==='video'?<video src={reel.src} controls autoPlay muted playsInline/>:<iframe className="reel-frame" src={reel.src} title="Club reel" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen loading="lazy"/>}
+  <a className="text-link ig" href={reel.link} target="_blank" rel="noopener noreferrer">{reel.label}</a>
+ </Modal>
  return <Modal title="Vol. 48 invitation" onClose={onClose} variant="film">
   <video src="/vol48.mp4" aria-label="The Mile Plus club invites runners to Vol. 48 in Chitwan. Silent video with on-screen text." poster="/film.webp" controls autoPlay muted playsInline/>
   <InstagramLink href={filmURL}>Original reel on Instagram</InstagramLink>
@@ -156,7 +161,7 @@ function Registration({config,initial,showEntry}){
  const r=races[chosen];
  return <div className={'register-layout c'+artIndex(r)+' step'+step}>
   <aside className={'race-card pick-card c'+artIndex(r)} aria-label={'Selected category: '+titleFor(r)}>
-   <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
+   <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+' KM':r.name}</h3></div>
    <div className="card-body">
     <div className="race-stats">
      <div><span><Ticket size={16}/>Entry fee</span><strong>{money(event.fees[chosen])}</strong></div>
@@ -358,7 +363,7 @@ function MyEntries({showEntry,register,open,member}){
  },[underReview,busy,list]);
  return <>{!list?!error&&<Spinner/>:list.length?<><p className="muted">{member?'Tickets saved to your profile. Tap one to see its details.':'Tickets saved on this device. Tap one to see its details.'}</p>{list.map(({access,entry:e})=>{const st=ticketStatus(e);return <button disabled={busy} key={e.prn} className={'ticket-card st-'+st.key} onClick={()=>select(access,e)}>
    {(st.key==='approved')&&<span className="ticket-tick"><Check size={16} strokeWidth={3.4}/>Approved</span>}
-   <span className="ticket-stub"><b>{e.distance?e.distance+'K':(e.category_name||'?').slice(0,1)}</b><small>{e.mode==='live'?'Ticket':'Test'}</small></span>
+   <span className="ticket-stub"><b>{e.distance?e.distance+' KM':(e.category_name||'?').slice(0,1)}</b><small>{e.mode==='live'?'Ticket':'Test'}</small></span>
    <span className="ticket-main"><b>{e.name}</b><small>{entryLabel(e)}</small><StatusBadge entry={e}/><span className="ticket-hint">{st.hint}</span>{ticketIncludes(e)}</span>
    <span className="ticket-side"><b>{money(e.fee)}</b><ChevronRight/></span>
   </button>})}</>:!error&&<div className="empty"><Ticket size={44}/><h3>No tickets yet</h3><p>{member?'Your registrations, payment status and race passes will appear here.':'Once you register, you can find your payment QR and entry pass here on this device.'}</p></div>}
@@ -659,14 +664,14 @@ function App(){
      {loaded&&mode==='offline'&&<p className="demo" style={{marginBottom:18}}>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer',tab:'payments'})}>Set up or resume the club QR in Payments</button>:'Registration is paused until the club activates its QR.'}</p>}
     <div className="cards">
      {races.map((r,i)=><article key={r.id} className={'race-card c'+artIndex(r)}>
-      <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+'K':r.name}</h3></div>
+      <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+' KM':r.name}</h3></div>
       <div className="card-body">
        <div className="race-stats">
         <div><span><Ticket size={16}/>Entry fee</span><strong>{money(event.fees[i])}</strong></div>
         <div><span><Clock3 size={16}/>Start time</span><strong>{time(event.times[i])}</strong></div>
        </div>
        <Details item={r}/>
-       <button onClick={()=>register(i)} disabled={!canRegister} className="button" aria-label={'Register for '+(r.km&&races.filter(a=>a.km===r.km).length===1?r.km+'K':titleFor(r))}>{open&&mode!=='offline'?'Select '+(r.km?r.km+'K':'category'):'Closed'}</button>
+       <button onClick={()=>register(i)} disabled={!canRegister} className="button" aria-label={'Register for '+(r.km&&races.filter(a=>a.km===r.km).length===1?r.km+' KM':titleFor(r))}>{open&&mode!=='offline'?'Select '+(r.km?r.km+' KM':'category'):'Closed'}</button>
       </div></article>)}
      </div>
     </section>
@@ -679,7 +684,7 @@ function App(){
    {modal?.id==='profile'&&<Profile races={races} Modal={Modal} close={close} member={member} request={request} entries={myEntries}
      update={next=>setConfig(old=>({...old,member:next}))} runnerAuth={config.runnerAuth} offline={config.signedIn===undefined}
      register={canRegister?()=>register(preferred):null} manage={tab=>setModal({id:'organizer',tab})} tokens={saved()} forget={forget}/>}
-   {modal?.id==='film'&&<Film onClose={close}/>}
+   {modal?.id==='film'&&<Film onClose={close} url={event.brand?.hero?.reelUrl}/>}
    {modal?.id==='volume'&&<AlbumDetails share={<Share event={event} volume={modal.volume}/>} info={selected} Modal={Modal} InstagramLink={InstagramLink} close={close}
      showFilm={()=>setModal({id:'film'})} showPhoto={index=>setModal({id:'album',index,volume:modal.volume})}
      manage={organizer?()=>setModal({id:'organizer',tab:'albums',volume:modal.volume}):null}/>}
@@ -689,7 +694,7 @@ function App(){
    {modal?.id==='entries'&&<Modal title="My tickets" onClose={close} variant="full"><MyEntries member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
    {modal?.id==='organizer'&&organizer&&<Modal title="Organizer" onClose={close} wide variant="full"><Organizer key={modal.tab} config={config} update={setConfig} initialTab={modal.tab} albums={albums} saveAlbum={saveAlbum} initialVolume={modal.volume} reviewsOnly={modal.reviewsOnly}/></Modal>}
    {modal?.id==='compare'&&<Modal title="Compare categories" onClose={close} wide><p className="muted">All races start at {event.venue} on {prettyDate(event.date,true)}.</p>
-    <div className="comparison">{races.map((r,i)=><div className={'compare c'+artIndex(r)} key={r.id}><strong>{r.km?r.km+'K':'—'}</strong><div><b>{r.name}</b><span>{time(event.times[i])} · {money(event.fees[i])}</span><Details item={r}/></div><button className="button dark mini" onClick={()=>register(i)} disabled={!open||!loaded||mode==='offline'}>{open&&mode!=='offline'?'Select':'Closed'}</button></div>)}</div></Modal>}
+    <div className="comparison">{races.map((r,i)=><div className={'compare c'+artIndex(r)} key={r.id}><strong>{r.km?r.km+' KM':'—'}</strong><div><b>{r.name}</b><span>{time(event.times[i])} · {money(event.fees[i])}</span><Details item={r}/></div><button className="button dark mini" onClick={()=>register(i)} disabled={!open||!loaded||mode==='offline'}>{open&&mode!=='offline'?'Select':'Closed'}</button></div>)}</div></Modal>}
  </div>;
 }
 createRoot($).render(<App/>);

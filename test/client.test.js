@@ -82,15 +82,15 @@ async function run(t,width,personal=false){
   await click('dialog .x');
  }
  for(const km of [5,10,21]){
-  await click('[aria-label="Register for '+km+'K"]');
-  assert.equal(d.querySelector('.pick-card .scene h3').textContent,km+'K');
+  await click('[aria-label="Register for '+km+' KM"]');
+  assert.equal(d.querySelector('.pick-card .scene h3').textContent,km+' KM');
   await click('dialog .x');
  }
  await click('.distances .text-link');
  assert.equal(d.querySelectorAll('dialog[open] .compare').length,3);
  await click('dialog .x');
- await click('[aria-label="Register for 10K"]');
- assert.equal(d.querySelector('.pick-card .scene h3').textContent,'10K');
+ await click('[aria-label="Register for 10 KM"]');
+ assert.equal(d.querySelector('.pick-card .scene h3').textContent,'10 KM');
  const fill=(sel,v)=>{const el=d.querySelector(sel);el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}))};
  await click('.next-step');fill('[name=name]','Demo Runner');fill('[name=phone]','9800000000');fill('[name=email]','demo@example.test');
  await click('dialog form .primary');await click('.warn-ok');

@@ -41,3 +41,13 @@ for(const route of ['fonepay/webhook','organizer/fonepay','organizer/import','li
   assert.equal(sent.mock.callCount(),0);
  });
 }
+
+test('The organizer can add a reel link, and only safe links are accepted',async()=>{
+ const call=site();
+ const save=async reelUrl=>call('organizer/brand',{banners:[],partners:[],hero:{line1:'',line2:'',badge:'',register:'',reel:'',reelUrl}},true);
+ for(const bad of ['http://www.instagram.com/reel/abc123/','https://evil.example/video','javascript:alert(1)','https://www.instagram.com/accounts/login/'])assert.equal((await save(bad)).code,400,bad);
+ for(const good of ['https://www.instagram.com/reel/DhPNT6yPS-N/','https://youtu.be/dQw4w9WgXcQ','https://example.org/clip.mp4','']){
+  const r=await save(good);assert.equal(r.code,200,good);
+ }
+ const url='https://youtu.be/dQw4w9WgXcQ',saved=await save(url);assert.equal(saved.data.event.brand.hero.reelUrl,url);
+});

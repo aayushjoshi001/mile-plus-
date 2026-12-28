@@ -15,8 +15,8 @@ export function isOpen(settings) {
 export function categories(event){
  return event.categories??races.map(({km,name})=>({id:String(km),km,name,artwork:km,description:'',includes:'Race beacon'}));
 }
-export const titleFor=r=>r.km?r.km+'K · '+r.name:r.name;
-export const entryLabel=e=>[e.distance?e.distance+'K':'',e.category_name].filter(Boolean).join(' · ');
+export const titleFor=r=>r.km?r.km+' KM · '+r.name:r.name;
+export const entryLabel=e=>[e.distance?e.distance+' KM':'',e.category_name].filter(Boolean).join(' · ');
 export const artIndex=r=>races.findIndex(a=>a.km===r.artwork);
 
 export const categoryPalette=['#08795e','#6950c2','#ce590b','#1475bf','#c63168','#967400','#008695','#993faa'];
@@ -66,4 +66,14 @@ export const anniversaryPreset={
 export const defaultWelcome={heading:'',message:'One year of early mornings, tired legs and big smiles. Thank you for running with us. Here is to every mile still ahead, together.',button:'Join the celebration',enabled:true};
 
 // Top banner wording. Empty fields fall back to the event title, subtitle and the standard labels.
-export const defaultHero={line1:'',line2:'',badge:'',register:'',reel:''};
+export const defaultHero={line1:'',line2:'',badge:'',register:'',reel:'',reelUrl:''};
+
+// A reel link the organizer can paste. Instagram and YouTube play in a frame, a direct .mp4 plays in the player.
+export function reelSource(url){
+ try{
+  const u=new URL(url);if(u.protocol!=='https:')return null;
+  if(['instagram.com','www.instagram.com'].includes(u.hostname)){const m=u.pathname.match(/^\/(?:[\w.]+\/)?(p|reel|reels)\/([\w-]+)/);return m?{kind:'frame',src:'https://www.instagram.com/'+(m[1]==='reels'?'reel':m[1])+'/'+m[2]+'/embed',link:'https://www.instagram.com/'+(m[1]==='reels'?'reel':m[1])+'/'+m[2]+'/',label:'Original reel on Instagram'}:null}
+  if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(u.hostname)){const id=u.hostname==='youtu.be'?u.pathname.slice(1):u.pathname.startsWith('/shorts/')?u.pathname.slice(8):u.searchParams.get('v');return /^[\w-]{6,20}$/.test(id||'')?{kind:'frame',src:'https://www.youtube-nocookie.com/embed/'+id,link:'https://www.youtube.com/watch?v='+id,label:'Open on YouTube'}:null}
+  return /\.(mp4|webm)$/i.test(u.pathname)?{kind:'video',src:url,link:url,label:'Open the video'}:null;
+ }catch{return null}
+}

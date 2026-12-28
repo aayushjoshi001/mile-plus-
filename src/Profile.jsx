@@ -96,7 +96,7 @@ function LinkEntries({member,tokens,request,done,forget}){
 const tools=[['event','Event & fees',CalendarDays],['payments','Payments',QrCode],['albums','Albums',Images],['approvals','Approvals',ShieldCheck],['brand','Branding',Images],['list','Runners',UsersRound]];
 export function Profile({races,Modal,close,member,update,request,entries,register,manage,tokens,forget,offline,runnerAuth}){
  const category=races.find(r=>r.id===String(member?.distance));
- const preference=category?.km&&races.filter(r=>r.km===category.km).length===1?category.km+'K':category?.name;
+ const preference=category?.km&&races.filter(r=>r.km===category.km).length===1?category.km+' KM':category?.name;
  const [section,setSection]=useState(()=>isRecovering()?'password':'home'),[message,setMessage]=useState('');
  if(!member)return <Modal title="Sign in" variant="member-dialog full" onClose={close}>
   <div className="member-banner guest-banner runner"><span className="member-badge">Mile Plus Run Club</span><strong>Welcome</strong><span>Chitwan, Nepal</span></div>

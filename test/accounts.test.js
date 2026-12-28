@@ -203,12 +203,12 @@ test('Guest sign-in, runner edit, saved preferences and registration defaults in
  await fill('[name=phone]','9800000000');await fill('[name=distance]','21');
  await click('.member-form .primary');
  assert.equal((await find('.member-identity strong')).textContent,'Sam Rana');
- assert.equal((await find('.member-register')).textContent,'Register for 21K');
+ assert.equal((await find('.member-register')).textContent,'Register for 21 KM');
  await click('.member-register');
  assert.equal((await find('[name=name]')).value,'Sam Rana');
  assert.equal((await find('[name=phone]')).value,'9800000000');
  assert.equal((await find('[name=email]')).value,'sam@example.test');
- assert.equal((await find('.pick-card .scene h3')).textContent,'21K');
+ assert.equal((await find('.pick-card .scene h3')).textContent,'21 KM');
 });
 test('Super Admin confirmation and club owner tools on desktop and mobile',async t=>{
  const {get}=setup();

@@ -18,6 +18,7 @@ async function settings(db){
   const row=await get(db,'SELECT config FROM race_settings WHERE id=1');
   return row?JSON.parse(row.config):defaults;
 }
+function reelOk(v){try{const u=new URL(v);if(u.protocol!=='https:'||u.username||u.password)return false;if(['instagram.com','www.instagram.com'].includes(u.hostname))return /^\/(?:[\w.]+\/)?(?:p|reel|reels)\/[\w-]+/.test(u.pathname);if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname))return u.pathname.startsWith('/shorts/')||(u.pathname==='/watch'&&!!u.searchParams.get('v'));if(u.hostname==='youtu.be')return /^\/[\w-]{6,20}$/.test(u.pathname);return /\.(mp4|webm)$/i.test(u.pathname)}catch{return false}}
 function parseSettings(data){
   const {date,open,fees,times}=data;
   const list=categories(data);
@@ -194,7 +195,8 @@ export async function api(request,ownerEnv,ctx){
       let hero;
       if(body.hero!==undefined){
         const h=body.hero,t=(v,n)=>str(v).slice(0,n);
-        hero={line1:t(h?.line1,40),line2:t(h?.line2,40),badge:t(h?.badge,20),register:t(h?.register,24),reel:t(h?.reel,24)};
+        hero={line1:t(h?.line1,40),line2:t(h?.line2,40),badge:t(h?.badge,20),register:t(h?.register,24),reel:t(h?.reel,24),reelUrl:t(h?.reelUrl,300)};
+        if(hero.reelUrl&&!reelOk(hero.reelUrl))return fail('The reel link must be an https Instagram reel, a YouTube link or a direct .mp4 link.');
       }
       const previous=await settings(db);
       const event={...previous,brand:{...previous.brand,banners:ids,partners,...(hero?{hero}:{}),...(welcome?{welcome}:{}),...(prizes?{prizes}:{}),...(typeof body.showPrizes==='boolean'?{showPrizes:body.showPrizes}:{})}};

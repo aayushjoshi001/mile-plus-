@@ -91,6 +91,7 @@ export function Branding({event,request,update,role}){
     <label>Seal caption <small>(Celebration theme)</small><input value={hero.badge} maxLength={20} placeholder="Anniversary" onChange={e=>setHero({...hero,badge:e.target.value})}/></label>
     <label>Register button<input value={hero.register} maxLength={24} placeholder="Register now" onChange={e=>setHero({...hero,register:e.target.value})}/></label>
     <label>Reel button<input value={hero.reel} maxLength={24} placeholder="Watch reel" onChange={e=>setHero({...hero,reel:e.target.value})}/></label>
+    <label className="wide-field">Reel link <small>(plays when visitors press the reel button)</small><input type="url" value={hero.reelUrl||''} maxLength={300} placeholder="https://www.instagram.com/reel/… or a YouTube / .mp4 link" onChange={e=>setHero({...hero,reelUrl:e.target.value.trim()})}/><small>Paste an Instagram reel, a YouTube link, or a direct .mp4 link. Leave empty to use the club’s Vol. 48 video.</small></label>
    </div>
   </section>
   <section>
