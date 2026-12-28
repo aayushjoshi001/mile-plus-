@@ -380,15 +380,18 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
  const selectedEntries=tier==='all'?entries:entries.filter(e=>e.category_id===tier);
  const confirmed=selectedEntries.filter(r=>r.mode==='live'&&r.status==='paid');
  const waiting=selectedEntries.filter(e=>e.review==='waiting'&&e.status==='pending');
- const rows=(filter==='review'?waiting:filter==='paid'?confirmed:filter==='all'?selectedEntries:selectedEntries.filter(e=>filter==='test'?e.mode!=='live':e.status==='pending'&&e.mode==='live'));
+ // Registered, but the runner has not pressed Confirm payment. Cancelled and test entries only show in the full list.
+ const unpaid=selectedEntries.filter(e=>e.mode==='live'&&e.status==='pending'&&!['waiting','rejected'].includes(e.review));
+ const groups=[['paid','Approved',confirmed,BadgeCheck],['review','To approve',waiting,Clock3],['unpaid','Not paid',unpaid,Wallet]];
+ const rows=groups.find(([id])=>id===filter)?.[2]||selectedEntries;
  const allWaiting=entries.filter(e=>e.review==='waiting'&&e.status==='pending'&&e.mode==='live');
  const approvals=waiting.filter(e=>e.mode==='live').sort((a,b)=>new Date(a.reported_at)-new Date(b.reported_at));
- const stateOf=r=>r.review==='rejected'?['cancelled','Cancelled']:r.mode!=='live'?['test','Test']:r.status==='paid'?['paid','Paid']:r.review==='waiting'?['waiting','Awaiting approval']:r.review==='check'?['check','Recheck ID']:['unpaid','Not paid yet'];
+ const stateOf=r=>r.review==='rejected'?['cancelled','Cancelled']:r.mode!=='live'?['test','Test']:r.status==='paid'?['paid','Approved']:r.review==='waiting'?['waiting','To approve']:r.review==='check'?['check','Recheck ID']:['unpaid','Not paid'];
  const card=r=>{const [st,label]=stateOf(r);return <div className={'runner st-'+st} key={r.prn} style={{'--category-color':categoryColor(event,r.category_id)}}>
   <div className="r-head"><span className="runner-category"><i/>{entryLabel(r)}</span><em className={'r-status '+st}>{label}</em></div>
   <b className="r-name">{r.name}</b>
   <dl className="r-grid">
-   <div className="r-code"><dt>Payment code</dt><dd><code className="runner-code" title="Code the runner types in payment remarks">{r.prn}</code></dd></div>
+   <div className="r-code"><dt>Remark code</dt><dd><code className="runner-code" title="Code the runner types in payment remarks">{r.prn}</code></dd></div>
    <div><dt>Entry fee</dt><dd>{money(r.fee)}</dd></div>
    <div><dt>Beacon</dt><dd>{r.beacon?'#'+String(r.beacon).padStart(4,'0'):'Not assigned'}</dd></div>
    <div><dt>Phone</dt><dd>{r.phone}</dd></div>
@@ -420,17 +423,17 @@ function Organizer({config,update,initialTab,albums,saveAlbum,initialVolume,revi
     {!approvals.length?<div className="empty approvals-empty"><ShieldCheck size={34}/><h3>No payments to approve</h3><p>{busy?'Checking entries…':'When a runner confirms payment, they appear here.'}</p></div>:approvals.map(card)}
   </>:<>
     <CategoryFilter event={event} entries={entries} value={tier} select={setTier}/>
-    <button className="queue-summary" aria-pressed={filter==='review'} onClick={()=>{setFilter(filter==='review'?'all':'review')}}><Clock3 size={19}/>{waiting.length} awaiting review <b>{filter==='review'?'All statuses':'Review payments'}</b></button>
-    <div className="totals"><span>{confirmed.length} paid {confirmed.length===1?'entry':'entries'}</span><span>{money(confirmed.reduce((n,r)=>n+r.fee,0))} collected</span></div>
-    <div className="controls runner-controls"><select aria-label="Filter entries" value={filter} onChange={ev=>setFilter(ev.target.value)}><option value="all">All entries</option><option value="review">Needs review</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="test">Test</option></select>
-    <button aria-label="Refresh" title="Refresh payment status" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button>
+    <div className="status-filter" role="group" aria-label="Filter by status">{groups.map(([id,label,list,Icon])=><button type="button" key={id} className={'sf-'+id} aria-pressed={filter===id} onClick={()=>setFilter(filter===id?'all':id)}><Icon size={20}/><b>{list.length}</b><span>{label}</span></button>)}</div>
+    {filter!=='all'&&<button type="button" className="text-link show-all" onClick={()=>setFilter('all')}>Show all {selectedEntries.length} runners</button>}
+    <div className="totals"><span>{confirmed.length} approved</span><span>{money(confirmed.reduce((n,r)=>n+r.fee,0))} collected</span></div>
+    <div className="controls runner-controls">    <button aria-label="Refresh" title="Refresh payment status" className="iconbtn" onClick={load} disabled={busy}><RefreshCw size={18} className={busy?'spin':''}/></button>
     <button disabled={!rows.length} className="button outline mini" onClick={download}><Download size={17}/>CSV</button><button disabled={!rows.length} className="button outline mini" onClick={()=>window.print()}><Printer size={17}/>Print</button></div>
     <ErrorText text={error}/>
     <p className="muted small">Only entries you approve count as paid. Confirm the incoming credit in Fonepay before approving.</p>
     {!rows.length?<p className="empty">{busy?'Checking entries…':'No entries in this view.'}</p>:rows.map(card)}
     <table className="print-sheet"><caption>{event.title} {event.subtitle} · Runners · {new Date().toLocaleDateString('en-GB')}</caption>
-     <thead><tr>{['#','Code','Name','Phone','Email','Category','Beacon','Fee','Status'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-     <tbody>{rows.map((r,i)=><tr key={r.prn} style={{'--fill':categoryColor(event,r.category_id)}}><td>{i+1}</td><td><b>{r.prn}</b></td><td>{r.name}</td><td>{r.phone}</td><td>{r.email}</td><td>{entryLabel(r)}</td><td>{r.beacon?String(r.beacon).padStart(4,'0'):''}</td><td>{money(r.fee)}</td><td>{r.mode!=='live'?'Test':r.status==='paid'?'Paid':r.review==='waiting'?'In review':'Pending'}</td></tr>)}</tbody></table>
+     <thead><tr>{['#','Remark code','Name','Phone','Email','Category','Beacon','Fee','Status'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+     <tbody>{rows.map((r,i)=><tr key={r.prn} style={{'--fill':categoryColor(event,r.category_id)}}><td>{i+1}</td><td><b>{r.prn}</b></td><td>{r.name}</td><td>{r.phone}</td><td>{r.email}</td><td>{entryLabel(r)}</td><td>{r.beacon?String(r.beacon).padStart(4,'0'):''}</td><td>{money(r.fee)}</td><td>{stateOf(r)[1]}</td></tr>)}</tbody></table>
     
    </>}
  </>

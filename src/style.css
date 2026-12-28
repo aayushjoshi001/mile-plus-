@@ -1681,3 +1681,16 @@ dialog.leave-payment[open]{width:min(400px,calc(100vw - 32px))!important;height:
 .leave-payment p{margin:0 0 16px;line-height:1.5}
 .leave-payment .button{margin-top:10px}
 .leave-payment .leave-remove{display:block;width:100%;min-height:44px;margin-top:10px;text-align:center;justify-content:center;color:#a01313;text-decoration:underline}
+/* Runners: one button per payment status. */
+.status-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.status-filter button{--tone:#15803d;display:grid;justify-items:center;gap:3px;min-height:92px;padding:12px 6px;border:2px solid color-mix(in srgb,var(--tone) 30%,white);border-radius:16px;background:color-mix(in srgb,var(--tone) 7%,white);color:var(--tone);line-height:1.15}
+.status-filter .sf-review{--tone:#b45309}
+.status-filter .sf-unpaid{--tone:#52525b}
+.status-filter b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.status-filter span{font-size:.86rem;font-weight:750}
+.status-filter button:hover{border-color:var(--tone)}
+.status-filter button[aria-pressed=true]{background:var(--tone);border-color:var(--tone);color:#fff}
+.show-all{min-height:44px;margin:0 0 8px;text-decoration:underline}
+.controls.runner-controls{grid-template-columns:1fr auto auto}
+.runner-controls .iconbtn{justify-self:start}
+@media print{.status-filter,.show-all{display:none!important}}
