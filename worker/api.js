@@ -98,9 +98,13 @@ export async function api(request,ownerEnv,ctx){
   if(path==='/api/art'&&request.method==='POST')return organizer?uploadArt(request,ownerEnv):fail('Admin access required.',403);
   if(path==='/api/albums'||path.startsWith('/api/albums/'))return albumAPI(request,ownerEnv,path,organizer);
   const db=ownerEnv.DB;
-  const configReply=async(env,event)=>reply({...publicConfig(env,event,organizer,isOpen(event),await getProfile(db),await memberView(db,user)),emailRequired:await runnerMail(ownerEnv),runnerAuth:await authSettings(ownerEnv)});
+  const configReply=async(env,saved)=>{
+    // Together, not in turn: every page waits for this before it can show the club's design.
+    const [event,profile,member,emailRequired,runnerAuth]=await Promise.all([saved,getProfile(db),memberView(db,user),runnerMail(ownerEnv),authSettings(ownerEnv)]);
+    return reply({...publicConfig(env,event,organizer,isOpen(event),profile,member),emailRequired,runnerAuth});
+  };
   if(request.method==='GET' && path==='/api/event'){
-    return configReply(ownerEnv,await settings(db));
+    return configReply(ownerEnv,settings(db));
   }
   if(request.method!=='POST' || request.headers.get('content-type')?.split(';')[0]!=='application/json')return fail('Unsupported request.',403);
   const limit=organizer&&path==='/api/organizer/save'?131072:4096;

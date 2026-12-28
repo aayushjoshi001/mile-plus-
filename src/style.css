@@ -1454,3 +1454,8 @@ html[data-theme=t-forest] .podium .gold .step-block{background:linear-gradient(1
 /* Join the celebration: a soft curved pill */
 .welcome-go{border-radius:999px;padding:16px 42px;border:2px solid #fff3c4;background:linear-gradient(180deg,#ffe28a,#e9a319);color:#2a1700;font-weight:800;letter-spacing:.01em;box-shadow:0 0 0 6px #f2b13426,0 18px 34px -12px #f2b134bb,inset 0 2px 0 #fff8}
 .welcome-go:hover{transform:translateY(-2px);box-shadow:0 0 0 9px #f2b13433,0 22px 40px -12px #f2b134dd,inset 0 2px 0 #fff8}
+/* First visit: stay dark until the club's design is known, then show it. */
+html:not([data-theme]):has(#overview){background:#161616}
+html:not([data-theme]) body:has(#overview){background:#161616}
+html:not([data-theme]) #overview{animation:wait-design 9s step-end}
+@keyframes wait-design{from{visibility:hidden}to{visibility:visible}}

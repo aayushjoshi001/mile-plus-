@@ -152,6 +152,40 @@ test('Celebration welcome opens once per visit on the home page and stays away f
   assert.equal(page.d.querySelector('.welcome'),null,path);
  }
 });
+test('A slow start never shows the default design, and a reload starts with the last one',async t=>{
+ const {get,call}=setup();
+ await call('organizer/theme',dev,{theme:'celebration'});
+ const {event}=await (await get('/api/event')).json();
+ async function open(saved){
+  const dom=new JSDOM(await (await get('/')).text(),{url:url+'/',runScripts:'outside-only'}),w=dom.window;
+  t.after(()=>w.close());
+  w.document.fonts={ready:Promise.resolve()};
+  let release;const wait=new Promise(resolve=>{release=resolve});
+  if(saved)w.localStorage.setItem('mile-plus-event',saved);
+  w.fetch=async(path,init)=>{if(path==='/api/event')await wait;return get(path,init)};
+  w.eval(await (await get('/app.js')).text());
+  for(let i=0;i<100&&!w.document.querySelector('header');i++)await delay(10);
+  return {w,release,root:w.document.documentElement};
+ }
+ const first=await open();
+ assert.equal(first.root.dataset.theme,undefined);
+ assert.equal(first.w.document.querySelector('.welcome'),null);
+ first.release();
+ for(let i=0;i<100&&!first.w.localStorage.getItem('mile-plus-event');i++)await delay(10);
+ assert.equal(first.root.dataset.theme,'celebration');
+ assert.ok(first.w.document.querySelector('.welcome'));
+ assert.equal(JSON.parse(first.w.localStorage.getItem('mile-plus-event')).theme,'celebration');
+ const reload=await open(JSON.stringify(event));
+ assert.equal(reload.root.dataset.theme,'celebration');
+ assert.ok(reload.w.document.querySelector('.welcome'));
+ // The club may have changed the theme since the last visit.
+ const changed=await open(JSON.stringify({...event,theme:'t-ocean'}));
+ assert.equal(changed.root.dataset.theme,'t-ocean');changed.release();
+ for(let i=0;i<100&&changed.root.dataset.theme!=='celebration';i++)await delay(10);
+ assert.equal(changed.root.dataset.theme,'celebration');
+ const broken=await open('{"title":1');
+ assert.equal(broken.root.dataset.theme,undefined);broken.release();
+});
 test('Guest sign-in, runner edit, saved preferences and registration defaults in the mobile interface',async t=>{
  const {get,call}=setup();
  await call('organizer/qr',dev,receiver);

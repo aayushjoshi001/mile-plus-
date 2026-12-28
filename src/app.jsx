@@ -3,7 +3,7 @@ import {MailSetup,Review,Notifications} from './Reviews.jsx';
 import {Animal,Beacon} from './Beacon.jsx';
 import {connect,runnerHeaders,logout} from './RunnerAuth.jsx';
 import {AccountButton,Profile} from './Profile.jsx';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import QRCode from 'qrcode';
 import {Albums,AlbumDetails,AlbumManager,volumeInfo,presentVolume} from './Albums.jsx';
@@ -33,6 +33,19 @@ async function request(path,body){
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data)throw Error(data?.error||'Connection interrupted. Please try again.');
   return data;
+}
+// The last design seen here, so a reload never starts with the default one.
+const eventKey='mile-plus-event';
+function savedEvent(){
+ try{const event=JSON.parse(localStorage.getItem(eventKey));categories(event);return event?.title&&event.date&&event.venue?event:null}catch{return null}
+}
+function rememberEvent(event){try{localStorage.setItem(eventKey,JSON.stringify(event))}catch{}}
+// A rare request hangs. Asking again is quicker than waiting for it.
+function loadEvent(){
+ return new Promise((resolve,reject)=>{
+  const again=setTimeout(()=>request('event').then(resolve,()=>{}),3000);
+  request('event').then(resolve,reject).finally(()=>clearTimeout(again));
+ });
 }
 function saveFile(data,type,name){
   const url=URL.createObjectURL(new Blob([data],{type}));
@@ -387,7 +400,7 @@ function Hero({event,open,showFilm,blocked}){
  </section>
 }
 function App(){
- const [config,setConfig]=useState({event:defaults,open:isOpen(defaults),mode:'offline'}),[loaded,setLoaded]=useState(false),[failed,setFailed]=useState(false);
+ const [config,setConfig]=useState(()=>{const event=savedEvent()||defaults;return {event,open:isOpen(event),mode:'offline'}}),[known,setKnown]=useState(()=>!!savedEvent()),[loaded,setLoaded]=useState(false),[failed,setFailed]=useState(false);
  const [modal,setModal]=useState(null);
  const [albumsReady,setAlbumsReady]=useState(false);
  const [albums,setAlbums]=useState({}),[albumError,setAlbumError]=useState(false);
@@ -419,14 +432,17 @@ function App(){
   return ()=>window.removeEventListener('hashchange',linkedAlbum)
  },[albumsReady]);
  const selected=modal?.volume?volumeInfo(modal.volume,albums,photos):null;
- function load(){setFailed(false);request('event').then(async data=>{
+ function load(){setFailed(false);loadEvent().then(async data=>{
+  // Show the design now. Signing in can take another request.
+  setConfig(old=>({...old,event:data.event}));setKnown(true);
   if(data.runnerAuth&&!data.organizer){
    await connect(data.runnerAuth);
-   if((await runnerHeaders())['X-Runner-Token'])data=await request('event');
+   if((await runnerHeaders())['X-Runner-Token'])data=await loadEvent();
   }
   setConfig(data);setLoaded(true)
- }).catch(()=>setFailed(true))}
+ }).catch(()=>setFailed(true)).finally(()=>setKnown(true))}
  useEffect(load,[]);
+ useEffect(()=>{if(loaded)rememberEvent(config.event)},[loaded,config.event]);
  const {event,organizer,open,mode,member}=config;
  useEffect(()=>{
   if(!loaded)return;
@@ -447,7 +463,7 @@ function App(){
  const celebrate=event.theme==='celebration';
  const [burst,setBurst]=useState(0);
  const fireBurst=useCallback(()=>setBurst(n=>n+1),[]);
- useEffect(()=>{document.documentElement.dataset.theme=event.theme||'normal'},[event.theme]);
+ useLayoutEffect(()=>{if(known)document.documentElement.dataset.theme=event.theme||'normal'},[known,event.theme]);
  const races=categories(event);
  const preferred=Math.max(0,races.findIndex(r=>r.id===String(member?.distance)));
  const myEntries=()=>setModal({id:'entries'});
@@ -463,7 +479,7 @@ function App(){
  return <div id="overview">
    {celebrate&&<ConfettiRain/>}
    {burst>0&&<PopperBurst key={burst}/>}
-   {celebrate&&loaded&&<Welcome event={event} onOpen={fireBurst}/>}
+   {celebrate&&known&&<Welcome event={event} onOpen={fireBurst}/>}
    <Header entries={myEntries} profile={profile} member={member} loaded={loaded} showPrizes={event.brand?.showPrizes===true}/>
    {loaded&&config.signedIn!==undefined&&<Notifications request={request} member={member} keys={saved} entries={myEntries} paused={!!modal}/>}
    <main>
