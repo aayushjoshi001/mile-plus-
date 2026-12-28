@@ -1,6 +1,8 @@
 import {archive,assetPath} from '../src/archive.js';
 import {build} from 'esbuild';
-import {mkdir,readFile,cp} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,rm,cp} from 'node:fs/promises';
+import {dirname} from 'node:path';
+import {security} from '../worker/headers.js';
 const files={};
 for (const [path,mime,source] of [
   ['/mobile','text/html; charset=utf-8','src/mobile.html'],['/','text/html; charset=utf-8','src/page.html'],['/style.css','text/css','src/style.css'],
@@ -29,9 +31,24 @@ files['/app.js']=['text/javascript',Buffer.from(result.outputFiles[0].contents).
 await mkdir('dist/.openai',{recursive:true});
 await cp('.openai/hosting.json','dist/.openai/hosting.json');
 await cp('drizzle','dist/drizzle',{recursive:true});
-await build({entryPoints:['worker/index.js'],bundle:true,minify:false,platform:'browser',format:'esm',target:'es2022',outfile:'dist/server/index.js',plugins:[{
+const bundle=(embedded,outfile)=>build({entryPoints:['worker/index.js'],bundle:true,minify:false,platform:'browser',format:'esm',target:'es2022',outfile,plugins:[{
   name:'site-assets',setup(b){
     b.onResolve({filter:/^site:files$/},()=>({path:'files',namespace:'embed'}));
-    b.onLoad({filter:/.*/,namespace:'embed'},()=>({contents:'export default '+JSON.stringify(files)}));
+    b.onLoad({filter:/.*/,namespace:'embed'},()=>({contents:'export default '+JSON.stringify(embedded)}));
   }
 }]});
+await bundle(files,'dist/server/index.js');
+
+// Cloudflare limits Worker size, so it serves files itself. The Worker keeps the
+// video because phones need its byte range support.
+const publicDir='dist/cloudflare/public';
+await rm(publicDir,{recursive:true,force:true});
+const video=Object.fromEntries(Object.entries(files).filter(([,[type]])=>type==='video/mp4'));
+for(const [path,[type,data]] of Object.entries(files)){
+  if(video[path])continue;
+  const file=publicDir+(path==='/'?'/index':path)+(type.startsWith('text/html')?'.html':'');
+  await mkdir(dirname(file),{recursive:true});
+  await writeFile(file,Buffer.from(data,'base64'));
+}
+await writeFile(publicDir+'/_headers','/*\n'+Object.entries(security).map(([k,v])=>'  '+k+': '+v+'\n').join(''));
+await bundle(video,'dist/cloudflare/worker.js');

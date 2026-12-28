@@ -15,7 +15,11 @@ const BUCKET={
   async get(key){try{return {body:await readFile(filepath(key))}}catch{return null}},
   async delete(key){await unlink(filepath(key))}
 };
-const env={BUCKET,DB:database('.preview.sqlite'),ORGANIZER_EMAIL:'local@example.test'};
+try{process.loadEnvFile('.env')}catch(error){if(error.code!=='ENOENT')throw error}
+// Guest mode uses the real login with settings from .env. Otherwise every visit is a simulated developer.
+const guest=process.argv.includes('--guest');
+const env={BUCKET,DB:database('.preview.sqlite'),...(guest?{LOCAL_UNCONFIRMED_STAFF:host==='127.0.0.1'}:{ORGANIZER_EMAIL:'local@example.test'})};
+if(guest)for(const key of ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPER_ADMIN_EMAIL','CLUB_ADMIN_EMAIL'])if(process.env[key])env[key]=process.env[key];
 async function getWorker(){return (await import('../dist/server/index.js?'+Date.now())).default}
 let worker=await getWorker();
 process.on('SIGUSR2',async()=>{worker=await getWorker()});
@@ -23,8 +27,11 @@ createServer(async(req,res)=>{
  try{
   const chunks=[]; for await(const piece of req)chunks.push(piece);
   const headers=new Headers(req.headers);
-  headers.set('oai-authenticated-user-id','local');
-  headers.set('oai-authenticated-user-email',env.ORGANIZER_EMAIL);
+  for(const key of [...headers.keys()])if(key.startsWith('oai-'))headers.delete(key);
+  if(!guest){
+   headers.set('oai-authenticated-user-id','local');
+   headers.set('oai-authenticated-user-email',env.ORGANIZER_EMAIL);
+  }
   const response=await worker.fetch(new Request('http://'+req.headers.host+req.url,{method:req.method,headers,body:chunks.length?Buffer.concat(chunks):undefined}),env);
   res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
  }catch{res.writeHead(500);res.end('Preview error')}

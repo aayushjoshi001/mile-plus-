@@ -8,6 +8,15 @@ const fail=(error,status=400)=>reply({error},status);
 const developer=env=>normalize(env.SUPER_ADMIN_EMAIL||env.ORGANIZER_EMAIL);
 const validPhone=phone=>/^9[678]\d{8}$/.test(phone);
 
+// Roles follow a verified sign-in email. Callers must have proved who owns it.
+export async function staffAccess(env,email){
+  const stored=await env.DB.prepare('SELECT email,revision,additional FROM club_admin WHERE id=1').first();
+  const admin=stored?{email:stored.email,revision:stored.revision}:{email:normalize(env.CLUB_ADMIN_EMAIL),revision:0};
+  const additional=JSON.parse(stored?.additional||'[]');
+  if(additional.length)admin.additional=additional;
+  const role=email&&email===developer(env)?'super_admin':email&&(email===admin.email||additional.includes(email))?'admin':'runner';
+  return {role,admin};
+}
 // Only the Sites gateway sets these headers. Never infer permissions or entry
 // ownership from a runner's editable contact fields.
 export async function identity(request,env){
@@ -19,12 +28,7 @@ export async function identity(request,env){
   if(['percent-encoded-utf-8','percent-encoded'].includes(headers.get('oai-authenticated-user-full-name-encoding'))){
     try{name=decodeURIComponent(name)}catch{name=''}
   }
-  const stored=await env.DB.prepare('SELECT email,revision,additional FROM club_admin WHERE id=1').first();
-  const admin=stored?{email:stored.email,revision:stored.revision}:{email:normalize(env.CLUB_ADMIN_EMAIL),revision:0};
-  const additional=JSON.parse(stored?.additional||'[]');
-  if(additional.length)admin.additional=additional;
-  const role=email&&email===developer(env)?'super_admin':email&&(email===admin.email||additional.includes(email))?'admin':'runner';
-  return {id,email,role,name:name.trim().slice(0,80),admin};
+  return {id,email,name:name.trim().slice(0,80),...await staffAccess(env,email)};
 }
 export async function memberView(db,user){
   if(!user)return null;

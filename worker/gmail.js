@@ -11,7 +11,7 @@ export async function sendGmail(config,to,subject,text,id){
  if([302,303].includes(result.status)){
   const url=new URL(result.headers.get('location'));
   if(url.origin!=='https://script.googleusercontent.com'||url.username||url.password)return false;
-  result=await fetch(url,{redirect:'error',signal});
+  result=await fetch(url,{redirect:'manual',signal});
  }
  return result.ok&&(await result.json()).receipt===await sign('accepted:'+signature);
 }

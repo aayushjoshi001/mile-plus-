@@ -804,16 +804,13 @@ dialog.album{width:min(96vw,1080px,116dvh);background:#101010;border:1px solid #
 .scene.uploaded-scene:before{background:linear-gradient(130deg,#000b,transparent 75%)}
 .bib-art .beacon-artwork{position:relative;display:block;width:39%;aspect-ratio:1;object-fit:contain;border-radius:9px}
 .reserved-art{width:56px;height:56px;object-fit:contain;border-radius:7px}
-.portal-switch{display:flex;gap:4px;background:#f1f1ef;border-radius:14px;padding:4px;margin-bottom:16px}
-.portal-switch button{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:9px 1px;font-size:.79rem;line-height:1.15;font-weight:750;border-radius:11px}
-.portal-switch button[aria-pressed=true]{background:#191919;color:white;box-shadow:0 2px 5px #0002}
 .admin-access h3{font-size:1.06rem;margin:22px 0 6px}
 .admin-item{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #eee;font-size:.9rem;font-weight:600}
 .admin-item span{flex:1;min-width:0}
 .admin-item svg{flex:none;color:var(--accent)}
 .admin-item .button{padding:7px 12px;font-size:.82rem}
 .admin-access form{margin-top:22px}
-@media(max-width:420px){.art-slots{gap:9px}.art-slot{font-size:.81rem}.art-upload img+span{font-size:.7rem}.portal-switch button{font-size:.74rem}}
+@media(max-width:420px){.art-slots{gap:9px}.art-slot{font-size:.81rem}.art-upload img+span{font-size:.7rem}}
 
 .category-color{font-size:.92rem;margin-bottom:18px}
 .category-color>div,.category-color label,.category-color button,.runner-filter>div,.runner-filter button,.runner .runner-category{display:flex;align-items:center}

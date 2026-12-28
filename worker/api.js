@@ -1,6 +1,6 @@
 import {imageId,uploadArt,readArt,knownArt} from './art.js';
 import {report,reviewAction,runnerMail,validEmail} from './reviews.js';
-import {runnerIdentity,authSettings,configureAuth} from './supabase.js';
+import {runnerIdentity,authSettings,configureAuth,standalone} from './supabase.js';
 import {identity,memberView,accountAPI} from './accounts.js';
 import {albumAPI} from './albums.js';
 import { defaults, isOpen, races, categories } from '../src/event.js';
@@ -91,8 +91,9 @@ export async function api(request,ownerEnv,ctx){
   if(request.method==='GET'&&path.startsWith('/api/albums'))return albumAPI(request,ownerEnv,path,false);
   if(request.method==='GET'&&path.startsWith('/api/art/'))return readArt(ownerEnv,path.slice(9));
   const bearer=request.headers.get('x-runner-token');
-  const user=bearer!==null?await runnerIdentity(ownerEnv,bearer):await identity(request,ownerEnv);
-  if(bearer!==null&&!user)return fail('Your runner session expired. Sign in again.',401);
+  // Gateway headers can be forged on any host where Supabase is the sign-in.
+  const user=bearer!==null?await runnerIdentity(ownerEnv,bearer):standalone(ownerEnv)?null:await identity(request,ownerEnv);
+  if(bearer!==null&&!user)return fail('Your session expired. Sign in again.',401);
   const organizer=user?.role==='super_admin'||user?.role==='admin';
   if(path==='/api/art'&&request.method==='POST')return organizer?uploadArt(request,ownerEnv):fail('Admin access required.',403);
   if(path==='/api/albums'||path.startsWith('/api/albums/'))return albumAPI(request,ownerEnv,path,organizer);
@@ -112,7 +113,7 @@ export async function api(request,ownerEnv,ctx){
   if(path==='/api/account/supabase'){
     if(user?.role!=='super_admin')return fail('Super Admin required.',403);
     const settings=await configureAuth(ownerEnv,body);
-    return settings?reply({connected:true}):fail('Check the URL, publishable key, and that signups, Google and email are enabled. A connected project cannot be replaced here.');
+    return settings?reply({connected:true}):fail('Check the URL, publishable key, and that signups and email are enabled. A connected project cannot be replaced here.');
   }
   if(path==='/api/notifications'){
     const sql="SELECT prn,distance,category_name,review,reviewed_at FROM entries WHERE review IN ('approved','check') AND ";

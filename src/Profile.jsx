@@ -1,4 +1,4 @@
-import {RunnerAuth,logout,SupabaseSetup} from './RunnerAuth.jsx';
+import {RunnerAuth,NewPassword,isRecovering,logout,SupabaseSetup} from './RunnerAuth.jsx';
 import {useState} from 'react';
 import {CalendarDays,Check,ChevronRight,Code2,Footprints,Images,Link2,LogIn,LogOut,MapPin,Pencil,QrCode,ShieldCheck,Ticket,UserRound,UsersRound,UserRoundCog} from 'lucide-react';
 import {titleFor} from './event.js';
@@ -40,13 +40,7 @@ function EditProfile({races,member,request,done}){
  </form>
 }
 
-function PortalTabs({selected,choose,allowed=Object.keys(roles)}){
- return <div className="portal-switch" role="group" aria-label="Account portals">
-  {Object.entries(roles).reverse().filter(([role])=>allowed.includes(role)).map(([role,{label,Icon}])=>
-   <button type="button" key={role} aria-pressed={selected===role} onClick={()=>choose(role)}><Icon size={17}/>{label}</button>)}
- </div>
-}
-function Access({member,request,done}){
+function Access({member,request,done,standalone}){
  const {admin}=member;
  const [proposal,setProposal]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [email,setEmail]=useState('');
@@ -56,7 +50,7 @@ function Access({member,request,done}){
   setBusy(true);setError('');
   try{
    const next=await request('account/admin',{...proposal,revision:admin.revision,confirm:true});
-   done({...member,admin:next},proposal.action==='add'?'Admin added. They’ll also need access to the private site.':'Admin access removed.');
+   done({...member,admin:next},proposal.action==='add'?standalone?'Admin added. They’ll have admin access when they log in with this email.':'Admin added. They’ll also need access to the private site.':'Admin access removed.');
   }catch(ex){setError(ex.message);setBusy(false)}
  }
  return <div className="admin-access">
@@ -67,8 +61,8 @@ function Access({member,request,done}){
       <button type="button" className="button mini outline" aria-label={'Remove '+address} onClick={()=>{setProposal({action:'remove',email:address});setError('')}}>Remove</button></div>)}
     {!admins.length&&<p className="small muted">No admins assigned yet.</p>}
     <form onSubmit={e=>{e.preventDefault();setProposal({action:'add',email:email.trim().toLowerCase()});setError('')}}>
-     <label>New admin’s ChatGPT email<input name="ownerEmail" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@example.com" autoComplete="off"/></label>
-     <p className="small muted">Share the private site separately. Adding a role does not send an invitation.</p>
+     <label>{standalone?'New admin’s email':'New admin’s ChatGPT email'}<input name="ownerEmail" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@example.com" autoComplete="off"/></label>
+     <p className="small muted">{standalone?'They log in or sign up with this email. No invitation is sent.':'Share the private site separately. Adding a role does not send an invitation.'}</p>
      <button className="button full primary" disabled={!email.trim()||admins.includes(email.trim().toLowerCase())}>Add admin<ChevronRight size={18}/></button>
     </form>
    </>:<>
@@ -103,31 +97,28 @@ const tools=[['event','Event & fees',CalendarDays],['payments','Payments',QrCode
 export function Profile({races,Modal,close,member,update,request,entries,register,manage,tokens,forget,offline,runnerAuth}){
  const category=races.find(r=>r.id===String(member?.distance));
  const preference=category?.km&&races.filter(r=>r.km===category.km).length===1?category.km+'K':category?.name;
- const [portal,setPortal]=useState(member?.role||'runner');
- const [section,setSection]=useState('home'),[message,setMessage]=useState('');
+ const [section,setSection]=useState(()=>isRecovering()?'password':'home'),[message,setMessage]=useState('');
  if(!member)return <Modal title="Sign in" variant="member-dialog" onClose={close}>
-  <PortalTabs selected={portal} choose={setPortal}/>
-  <div className={'member-banner guest-banner '+portal}><span className="member-badge">Mile Plus Run Club</span><strong>{roles[portal].label} portal</strong><span>Chitwan, Nepal</span></div>
-  <p>{portal==='runner'?'Register, track your payments and open your race passes.':portal==='admin'?'Manage categories, approve payments and publish albums. Use the ChatGPT account assigned by the Super Admin.':'Manage admin access, sign-in settings and club operations. Use the registered developer account.'}</p>
-  {portal==='runner'&&runnerAuth&&<RunnerAuth/>}
-  {offline?<p className="notice">Sign in on the hosted Mile Plus website. This offline copy is a preview.</p>:<a className={runnerAuth&&portal==='runner'?'member-logout':'button primary full'} href={signIn} target="_top"><LogIn size={19}/>{portal==='runner'?'Sign in with ChatGPT':'Continue with ChatGPT'}</a>}
-  {portal!=='runner'&&<p className="small muted">Your verified account determines which portal opens.</p>}
+  <div className="member-banner guest-banner runner"><span className="member-badge">Mile Plus Run Club</span><strong>Welcome</strong><span>Chitwan, Nepal</span></div>
+  <p>Register, track your payments and open your race passes.</p>
+  {runnerAuth&&<RunnerAuth/>}
+  {offline?<p className="notice">Sign in on the hosted Mile Plus website. This offline copy is a preview.</p>:!runnerAuth?.standalone&&<a className={runnerAuth?'member-logout':'button primary full'} href={signIn} target="_top"><LogIn size={19}/>Sign in with ChatGPT</a>}
  </Modal>
- const allowed=member.role==='super_admin'?['runner','admin','super_admin']:member.role==='admin'?['runner','admin']:['runner'];
- const active=allowed.includes(portal)?portal:member.role;
+ // The server decides the role from the verified sign-in email.
+ const active=member.role;
  const {label,job,Icon}=roles[active];
- const titles={home:label+' profile',edit:'Edit profile',access:'Manage admins',link:'Link older entries'};
+ const titles={home:label+' profile',edit:'Edit profile',access:'Manage admins',link:'Link older entries',password:'Choose a new password'};
  const change=section=>{setMessage('');setSection(section)};
  const done=(next,feedback)=>{update(next);setMessage(feedback);setSection('home')};
  const personal=active==='runner';
  return <Modal key={section} title={titles[section]} variant="member-dialog" onClose={close}>
   {section!=='home'?<>
    <button className="member-back" onClick={()=>change('home')}><UserRound size={16}/>Back to profile</button>
+   {section==='password'&&<NewPassword done={()=>done(member,'Password changed.')}/>}
    {section==='edit'&&<EditProfile {...{races,member,request,done}}/>}
    {section==='link'&&<LinkEntries {...{member,tokens,request,done,forget}}/>}
-   {section==='access'&&member.role==='super_admin'&&<Access {...{member,request,done}}/>}
+   {section==='access'&&member.role==='super_admin'&&<Access {...{member,request,done}} standalone={runnerAuth?.standalone}/>}
   </>:<>
-   {allowed.length>1&&<PortalTabs selected={active} choose={role=>{setMessage('');setPortal(role)}}/>}
    <div className={'member-banner '+active}>
     <div className="member-identity"><Avatar member={member}/><div><span className="member-badge"><Icon size={16}/>{job}</span>
     <strong>{member.name||member.email?.split('@')[0]||label}</strong>{member.email&&<span className="member-email">{member.email}</span>}</div></div>
@@ -135,9 +126,9 @@ export function Profile({races,Modal,close,member,update,request,entries,registe
    </div>
    {message&&<p role="status" className="notice">{message}</p>}
    {active==='super_admin'&&<button className="access-link" onClick={()=>change('access')}><UserRoundCog/><span><b>Manage admins</b><small>{member.admin.additional?.length?1+member.admin.additional.length+' admins':member.admin.email||'Add an admin'}</small></span><ChevronRight size={19}/></button>}
-   {active==='super_admin'&&!offline&&<SupabaseSetup settings={runnerAuth} request={request}/>}
+   {active==='super_admin'&&!offline&&!runnerAuth?.standalone&&<SupabaseSetup settings={runnerAuth} request={request}/>}
    {!personal&&<section className="club-tools"><h3>Manage club</h3><div>{tools.map(([tab,text,Symbol])=><button key={tab} onClick={()=>manage(tab)}><Symbol size={19}/>{text}</button>)}</div></section>}
-   {personal&&<button className="entry-row member-entries" onClick={entries}><Ticket size={22}/><span><b>My entries</b><small>Payment status and race passes</small></span><ChevronRight size={19}/></button>}
+   <button className="entry-row member-entries" onClick={entries}><Ticket size={22}/><span><b>My entries</b><small>Payment status and race passes</small></span><ChevronRight size={19}/></button>
    {personal&&tokens.length>0&&<button className="member-back link-entries" onClick={()=>change('link')}><Link2 size={17}/>Link older entries from this device</button>}
    {member.role==="runner"&&runnerAuth&&!member.provider&&<details><summary>Switch to a runner account</summary><p>Google and email accounts have their own entries.</p><RunnerAuth/></details>}
    {personal&&register&&<button className="button full primary member-register" onClick={register}>Register for {preference||'a run'}</button>}
