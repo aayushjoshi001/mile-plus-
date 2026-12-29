@@ -95,8 +95,8 @@ function InstagramLink({href=instagram,children='@mile_plusrc'}){
 function Film({onClose,url}){
  const reel=reelSource(url);
  if(reel)return <Modal title="Watch reel" onClose={onClose} variant="film">
-  {reel.kind==='video'?<video src={reel.src} controls autoPlay muted playsInline/>:<iframe className="reel-frame" src={reel.src} title="Club reel" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen loading="lazy"/>}
-  <a className="text-link ig" href={reel.link} target="_blank" rel="noopener noreferrer">{reel.label}</a>
+  <div className="reel-stage">{reel.kind==='video'?<video src={reel.src} controls autoPlay muted playsInline/>:<iframe className="reel-frame" src={reel.src} title="Club reel" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen loading="lazy"/>}</div>
+  <a className="text-link ig reel-link" href={reel.link} target="_blank" rel="noopener noreferrer"><Play size={15} fill="currentColor"/>{reel.label}</a>
  </Modal>
  return <Modal title="Vol. 48 invitation" onClose={onClose} variant="film">
   <video src="/vol48.mp4" aria-label="The Mile Plus club invites runners to Vol. 48 in Chitwan. Silent video with on-screen text." poster="/film.webp" controls autoPlay muted playsInline/>
