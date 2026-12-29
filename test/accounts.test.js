@@ -618,7 +618,7 @@ test('One person can hold three tickets, counted by account, phone and email',as
  const key=token(),first=await book({},'9800000001','a@example.test',undefined,key);
  await book({},'9800000001','b@example.test');await book({},'9800000002','A@example.test');
  await book({},'9800000001','c@example.test');
- assert.match((await book({},'9800000001','new@example.test',409)).error,/limit of 3 tickets/);
+ assert.match((await book({},'9800000001','new@example.test',409)).error,/limit of 3 tickets per person, or this email or phone number is already used/);
  await book(runner,'+977 980-0000001','new@example.test',409);
  // Asking again for the same registration still opens it.
  assert.equal((await book({},'9800000001','a@example.test',undefined,key)).prn,first.prn);

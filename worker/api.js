@@ -94,7 +94,7 @@ async function start(request,env,config,body,access,ownerId,memberEmail=''){
     // One person is the same account, phone or email. Cancelled entries do not count, nor do unconfirmed ones after a day.
     ownerId,phone,email.toLowerCase(),Date.now()-86400000,ticketLimit);
   const row=await get(db,'SELECT * FROM entries WHERE access_hash=?',access);
-  if(!row)return fail('You have reached the limit of '+ticketLimit+' tickets per person. If you have an unpaid registration you do not need, remove it from its payment screen first.',409);
+  if(!row)return fail('You have reached the limit of '+ticketLimit+' tickets per person, or this email or phone number is already used for '+ticketLimit+' tickets. Use the runner’s own email and phone number, or remove an unpaid registration you do not need.',409);
   return row.owner_id===ownerId?reply(entryView(row,profile)):fail('Entry not found.',404);
 
 }
