@@ -597,3 +597,15 @@ test('Confirming a payment asks first, and nothing is sent until the runner says
  await page.find('.ticket-summary.st-review');
  assert.equal(page.d.querySelector('.confirm-paid'),null);assert.equal(review(),'waiting');
 });
+
+test('Register in My ticket closes it and scrolls to the categories on the page',async t=>{
+ const {call,get}=setup();await call('organizer/qr',dev,receiver);
+ const scrolled=[];
+ const page=await view(t,get,runner,390,'',undefined,w=>{w.Element.prototype.scrollIntoView=function(){scrolled.push([this.id,!!w.document.querySelector('dialog .empty'),w.document.body.style.overflow])}});
+ const button=[...page.d.querySelectorAll('header button')].find(b=>/My ticket/.test(b.textContent));
+ button.click();await page.find('dialog .empty');
+ await page.click('dialog .button.primary.full');await delay(200);
+ assert.equal(page.d.querySelector('dialog .empty'),null);
+ assert.equal(page.d.querySelector('dialog form'),null);
+ assert.deepEqual(scrolled.filter(([id])=>id==='distances'),[['distances',false,'']]);
+});

@@ -641,6 +641,8 @@ function App(){
  const profile=()=>setModal({id:'profile'});
  const canRegister=open&&loaded&&mode!=='offline';
  useEffect(()=>{document.title=event.title+' '+event.subtitle+' | '+event.venue},[event]);
+ // Closes the open window first, because the page behind it cannot scroll until then.
+ const chooseCategory=()=>{close();setTimeout(()=>document.getElementById('distances')?.scrollIntoView?.({block:'start'}),80)};
  const register=index=>setModal({id:'register',index}), view=(access,entry)=>setModal({id:'entry',access,entry});
  const close=()=>{
   if(['#runners','#categories','#payments','#profile','#reviews','#entries'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
@@ -691,7 +693,7 @@ function App(){
    {modal?.id==='album'&&<PhotoAlbum initial={modal.index} info={selected} back={()=>openAlbum(modal.volume)} onClose={close}/>}
    {modal?.id==='register'&&<Modal title="Runner details" onClose={close}><Registration config={config} initial={modal.index} showEntry={view}/></Modal>}
    {modal?.id==='entry'&&<Checkout initial={modal.entry} access={modal.access} event={event} onClose={close} resumed={modal.resumed}/>}
-   {modal?.id==='entries'&&<Modal title="My tickets" onClose={close} variant="full"><MyEntries event={event} member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
+   {modal?.id==='entries'&&<Modal title="My tickets" onClose={close} variant="full"><MyEntries event={event} member={member} showEntry={view} open={canRegister} register={chooseCategory}/></Modal>}
    {modal?.id==='organizer'&&organizer&&<Modal title="Organizer" onClose={close} wide variant="full"><Organizer key={modal.tab} config={config} update={setConfig} initialTab={modal.tab} albums={albums} saveAlbum={saveAlbum} initialVolume={modal.volume} reviewsOnly={modal.reviewsOnly}/></Modal>}
    {modal?.id==='compare'&&<Modal title="Compare categories" onClose={close} wide><p className="muted">All races start at {event.venue} on {prettyDate(event.date,true)}.</p>
     <div className="comparison">{races.map((r,i)=><div className={'compare c'+artIndex(r)} key={r.id}><strong>{r.km?r.km+' KM':'—'}</strong><div><b>{r.name}</b><span>{time(event.times[i])} · {money(event.fees[i])}</span><Details item={r}/></div><button className="button dark mini" onClick={()=>register(i)} disabled={!open||!loaded||mode==='offline'}>{open&&mode!=='offline'?'Select':'Closed'}</button></div>)}</div></Modal>}
