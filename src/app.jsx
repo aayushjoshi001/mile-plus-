@@ -85,7 +85,7 @@ const photos=[
  ['prize-two','A runner holding a gift beside the club banner'],
  ['prize-three','A runner accepting a prize after the run']
 ];
-const heroPhotos=[photos[10],photos[4],photos[7]];
+const heroPhotos=[['team','The Mile Plus organizing team standing together'],photos[10],photos[4],photos[7]].map(([name,desc])=>[name,desc,'/'+name+'.webp']);
 function Logo(){return <a href="#overview" className="logo" aria-label="Mile Plus Run Club home"><img src="/mile-plus.jpg" alt="Mile Plus" width="150" height="150"/></a>}
 function InstagramLink({href=instagram,children='@mile_plusrc'}){
  return <a href={href} className="text-link ig" target="_blank" rel="noopener noreferrer">
@@ -115,7 +115,7 @@ function PhotoAlbum({initial,onClose,info,back}){
  },[]);
  return <Modal title={'Vol. '+volume+' photos'} onClose={onClose} variant="album" heading={<div className="frame-brand">
    <img src="/mile-plus.jpg" alt="Mile Plus"/>
-   <div><span>Powered by</span><strong>Boho Basic</strong></div>
+   <div><span>Powered by</span><strong><img className="pb-logo" src="/partner-boho.webp" alt="" width="34" height="34"/>Boho Basic</strong></div>
    <b>Vol. {String(volume).padStart(2,'0')}</b>
   </div>}>
   <img className="album-photo" src={src} alt={desc} onTouchStart={e=>touch.current=e.touches[0]} onTouchEnd={e=>{
@@ -682,7 +682,7 @@ function App(){
     <Albums albums={albums} photos={photos} open={openAlbum} failed={albumError} retry={loadAlbums} instagram={<InstagramLink/>}/>
     <Faq config={config}/>
    </main>
-   <footer><div className="wrap"><Logo/><p>{event.title} {event.subtitle} · {event.date.slice(0,4)}</p><a className="text-link" href="/privacy">Privacy policy</a>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer'})}><Settings2 size={18}/>Organizer</button>:config.signedIn!==undefined&&<button className="text-link" onClick={profile}>{member?'My profile':'Sign in'}</button>}</div></footer>
+   <footer><div className="wrap"><Logo/><p>{event.title} {event.subtitle} · {event.date.slice(0,4)}</p><p className="powered"><span>Powered by</span><img src="/partner-boho.webp" alt="Boho Basic" width="34" height="34"/></p><a className="text-link" href="/privacy">Privacy policy</a>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer'})}><Settings2 size={18}/>Organizer</button>:config.signedIn!==undefined&&<button className="text-link" onClick={profile}>{member?'My profile':'Sign in'}</button>}</div></footer>
    {modal?.id==='profile'&&<Profile races={races} Modal={Modal} close={close} member={member} request={request} entries={myEntries}
      update={next=>setConfig(old=>({...old,member:next}))} runnerAuth={config.runnerAuth} offline={config.signedIn===undefined}
      register={canRegister?()=>register(preferred):null} manage={tab=>setModal({id:'organizer',tab})} tokens={saved()} forget={forget}/>}

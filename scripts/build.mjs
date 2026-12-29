@@ -7,7 +7,7 @@ const files={};
 for (const [path,mime,source] of [
   ['/mobile','text/html; charset=utf-8','src/mobile.html'],['/','text/html; charset=utf-8','src/page.html'],['/privacy','text/html; charset=utf-8','src/privacy.html'],['/style.css','text/css','src/style.css'],
   ...['distance-5','distance-10','distance-21','chitwan-run','city','high-five','start','streets','briefing','warmup','meetup','friends','circle','stretch','film',
-      'partners','arrival','outside','smiles','huddle','lineup','finishers','prize-one','prize-two','prize-three']
+      'partners','arrival','outside','smiles','huddle','lineup','finishers','prize-one','prize-two','prize-three','team','partner-gym','partner-boho','partner-coffee','partner-clearvision','partner-chiya']
     .map(name=>['/'+name+'.webp','image/webp','assets/'+name+'.webp']),
   ['/synergy.png','image/png','assets/synergy.png'],
   ['/mile-plus.jpg','image/jpeg','assets/mile-plus.jpg'],

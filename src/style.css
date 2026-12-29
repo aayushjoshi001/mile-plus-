@@ -1835,3 +1835,12 @@ dialog.full.wide .modal-inner:has(.card-grid){max-width:none!important;width:100
 .approved-inc li svg{color:var(--category-color,#15803d)}
 .approved .approved-code strong{color:var(--category-color)}
 .ticket-card.st-approved .status-badge{--tone:var(--category-color,#157347);--tone-bg:color-mix(in srgb,var(--category-color,#157347) 14%,#fff)}
+
+/* Powered by logo and partner tiles */
+.frame-brand strong{display:flex;align-items:center;gap:8px}
+.pb-logo{width:34px;height:34px;border-radius:7px;background:#fff;object-fit:cover}
+footer .powered{display:flex;align-items:center;gap:9px;margin:0;color:#c9c9c9;font-size:.8rem}
+footer .powered span{text-transform:uppercase;letter-spacing:.14em;font-size:.62rem;font-weight:700}
+footer .powered img{width:34px;height:34px;border-radius:7px;background:#fff;object-fit:cover}
+.standalone-mark img[src^="/partner-"]{border-radius:12px}
+.banner-frame.custom img[src="/team.webp"]{object-position:50% 28%;filter:saturate(1.18) contrast(1.05) brightness(1.02)}

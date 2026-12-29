@@ -38,7 +38,7 @@ async function run(t,width,personal=false){
  assert.match(d.querySelector('.meta').textContent,/Chitwan/);
  assert.equal(d.querySelector('header .logo img').getAttribute('src'),'/mile-plus.jpg');
  assert.equal(d.querySelector('video'),null);
- await click('.slides button:nth-child(2)');
+ await click('.slides button:nth-child(3)');
  assert.equal(d.querySelector('.banner-frame.current img').getAttribute('src'),'/briefing.webp');
  await click('.slides button:first-child');
  if(personal)await click('.volume-card');

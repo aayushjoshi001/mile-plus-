@@ -44,12 +44,12 @@ async function browser(t,reduced=false){
  const select=async(sel,value)=>{const el=d.querySelector(sel);if(el.tagName==='BUTTON'){el.click();await delay(20);d.querySelector('[role=listbox] [data-value="'+value+'"]').click();await delay(20);return}el.value=value;el.dispatchEvent(new w.Event('change',{bubbles:true}));await delay(20)};
  return {timers,d,w,get,click,select};
 }
-test('Six-second banner timer loops, pauses and stops for an open dialog. Only five partner marks are announced.',async t=>{
+test('Six-second banner timer loops, pauses and stops for an open dialog. Only nine partner marks are announced.',async t=>{
  const {d,timers,click}=await browser(t);
- assert.equal(d.querySelectorAll('.marks[aria-hidden=false] [role=img]').length,5);
+ assert.equal(d.querySelectorAll('.marks[aria-hidden=false] [role=img]').length,9);
  assert.equal(d.querySelectorAll('.marks').length,4);
  assert.equal(d.querySelectorAll('.partners img[src="/synergy.png"]').length,4);
- for(const expected of ['briefing','high-five','chitwan-run']){
+ for(const expected of ['chitwan-run','briefing','high-five']){
   for(let tries=0;tries<60&&timers.size===0;tries++)await delay(10);
   assert.equal(timers.size,1);
   const [id,fn]=[...timers][0];timers.delete(id);fn();
@@ -167,7 +167,7 @@ test('Vol. 46 and 47 photo grids keep each carousel together, with dedicated sti
    assert.equal(d.querySelector('.album-photo').getAttribute('src'),'/club/'+volume+'-00.webp');
    assert.match(d.querySelector('.frame-brand').textContent,/Powered byBoho Basic/);
    assert.equal(d.querySelectorAll('.frame-partners img[src="/synergy.png"]').length,4);
-   assert.equal(d.querySelectorAll('.frame-partners .marks[aria-hidden=false] [role=img]').length,7);
+   assert.equal(d.querySelectorAll('.frame-partners .marks[aria-hidden=false] [role=img]').length,10);
    await click('.album-tools button:last-child');
    assert.equal(d.querySelector('.album-photo').getAttribute('src'),'/club/'+volume+'-01.webp');
   }

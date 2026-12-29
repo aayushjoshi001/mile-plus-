@@ -65,11 +65,14 @@ const partners=[
  ["Synergy Meat Mart & Cold Stores",0,0,1678,937,110,"/synergy.png"],
  ["Mayo Takeaway",682,1006,202,82,121],
  ["Hair n Shanti Unisex Salon",207,1170,295,90,157],
- ["Sip and Drip Threads Nepal",600,1142,249,141,107]
+ ["Sip and Drip Threads Nepal",600,1142,249,141,107],
+ ["Chitwan Gym (CPFC)",0,0,300,300,84,"/partner-gym.webp"],
+ ["Coffee O’ Clock Cafe & Roastery",0,0,300,300,84,"/partner-coffee.webp"],
+ ["Clear Vision Optical House",0,0,300,300,84,"/partner-clearvision.webp"],
+ ["Himalayan Chiya by Coffee O’ Clock",0,0,300,300,84,"/partner-chiya.webp"]
 ];
 const albumPartners=[
- ['Boho Basic',327,278,448,182,126],
- ['Clear Vision Optical',433,622,233,188,76],
+ ['Boho Basic',0,0,300,300,84,'/partner-boho.webp'],
  ...partners
 ];
 // Club-uploaded logos (from the admin Branding tab). When present they replace the built-in ones everywhere.
