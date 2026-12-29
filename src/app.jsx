@@ -16,7 +16,7 @@ import {PersonalCheckout,Payments} from './Personal.jsx';
 import {CalendarDays, MapPin, Ticket, Menu, X, Share2, Clock3, Download, Link2, Check,
   Plus, RefreshCw, Settings2, LoaderCircle, BadgeCheck, QrCode, CalendarPlus,
   ListFilter, Printer, Timer, ChevronRight, Play, Images, ShieldCheck, Compass, ChevronDown, ChevronLeft, Clapperboard, TriangleAlert, Wallet} from 'lucide-react';
-import {ticketLimit,artUrl,defaults,categories,categoryColor,artIndex,titleFor,entryLabel,reelSource,isOpen} from './event.js';
+import {ticketLimit,artUrl,defaults,categories,categoryColor,inkOn,artIndex,titleFor,entryLabel,reelSource,isOpen} from './event.js';
 
 const $=document.getElementById('app');
 const nav=[['overview','Overview'],['distances','Categories'],['prizes','Prizes'],['race-day','Race day'],['albums','Albums'],['faq','FAQs']];
@@ -160,7 +160,7 @@ function Registration({config,initial,showEntry}){
  }
  const r=races[chosen];
  return <div className={'register-layout c'+artIndex(r)+' step'+step}>
-  <aside className={'race-card pick-card c'+artIndex(r)} aria-label={'Selected category: '+titleFor(r)}>
+  <aside className={'race-card tinted pick-card c'+artIndex(r)} style={tint(event,r.id)} aria-label={'Selected category: '+titleFor(r)}>
    <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+' KM':r.name}</h3></div>
    <div className="card-body">
     <div className="race-stats">
@@ -534,6 +534,7 @@ function Header({entries,member,profile,loaded,showPrizes,albums,openAlbum,film}
   <button className="iconbtn menu" aria-label={menu?'Close menu':'Open menu'} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></div>
  </div></header>
 }
+function tint(event,id){const c=categoryColor(event,id);return {'--category-color':c,'--on-category':inkOn(c)}}
 function Hero({event,open,showFilm,blocked}){
  const text=event.brand?.hero||{},line1=text.line1||event.title,line2=text.line2||event.subtitle;
  const custom=event.brand?.banners||[];
@@ -665,7 +666,7 @@ function App(){
      {failed&&<p className="error">Couldn’t load event settings. <button onClick={load}>Retry</button></p>}
      {loaded&&mode==='offline'&&<p className="demo" style={{marginBottom:18}}>{organizer?<button className="text-link" onClick={()=>setModal({id:'organizer',tab:'payments'})}>Set up or resume the club QR in Payments</button>:'Registration is paused until the club activates its QR.'}</p>}
     <div className="cards">
-     {races.map((r,i)=><article key={r.id} className={'race-card c'+artIndex(r)}>
+     {races.map((r,i)=><article key={r.id} className={'race-card tinted c'+artIndex(r)} style={tint(event,r.id)}>
       <div className={r.cover?"scene uploaded-scene":"scene"}>{r.cover&&<img src={artUrl(r.cover)} alt=""/>}{r.km&&<b>{r.name}</b>}<h3 className={!r.km||String(r.km).length>4?'long-category':''}>{r.km?r.km+' KM':r.name}</h3></div>
       <div className="card-body">
        <div className="race-stats">

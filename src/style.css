@@ -40,8 +40,10 @@ nav a[aria-current]:after{content:'';position:absolute;height:2px;bottom:15px;le
 .banner-frame.current{visibility:visible;z-index:1}
 .banner-rail{--in:100%;--out:-100%}
 .banner-rail.backwards{--in:-100%;--out:100%}
-.banner-frame.entering{animation:banner-in .85s cubic-bezier(.76,0,.24,1)}
-.banner-frame.leaving{animation:banner-out .85s cubic-bezier(.76,0,.24,1)}
+.banner-frame.entering{animation:banner-fade-in 1.6s ease-in-out both}
+.banner-frame.leaving{animation:banner-fade-out 1.6s ease-in-out both}
+@keyframes banner-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes banner-fade-out{0%,70%{visibility:visible;opacity:1}100%{visibility:visible;opacity:0}}
 @keyframes banner-in{from{transform:translateX(var(--in))}to{transform:translateX(0)}}
 @keyframes banner-out{from{visibility:visible;transform:translateX(0)}to{visibility:visible;transform:translateX(var(--out))}}
 .intro{position:relative;min-height:clamp(505px,40.5vw,690px);display:flex;flex-direction:column;align-items:start;justify-content:center;padding-block:clamp(42px,3.55vw,70px) clamp(48px,4.2vw,78px)}
@@ -1854,3 +1856,18 @@ dialog.film{background:radial-gradient(120% 70% at 50% 0%,#2b2110 0%,#141414 55%
 .film .reel-stage .reel-frame{position:absolute;left:-22%;top:-56px;width:144%;height:calc(100% + 56px + 190px);max-height:none;aspect-ratio:auto}
 .film .reel-link,.film .ig{margin:12px 14px 14px;height:46px;border-radius:999px;background:linear-gradient(135deg,#ffd56a,#e8a21a);color:#2a1c00;font-weight:800;gap:8px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .film .reel-link:hover,.film .ig:hover{color:#000;filter:brightness(1.07)}
+
+.banner-frame.current img,.banner-frame.leaving img{animation:banner-drift 9s ease-out both}
+@keyframes banner-drift{from{transform:scale(1.07)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.banner-frame img{animation:none!important}}
+
+/* Category cards: the details panel wears the colour chosen for the category */
+.race-card.tinted{background:var(--category-color);color:var(--on-category);box-shadow:0 0 0 1px color-mix(in srgb,var(--category-color) 60%,#000),0 18px 40px -18px color-mix(in srgb,var(--category-color) 70%,#000)}
+.race-card.tinted .card-body,.pick-card.tinted .card-body{background:linear-gradient(160deg,color-mix(in srgb,var(--category-color) 88%,#fff),var(--category-color) 55%,color-mix(in srgb,var(--category-color) 80%,#000))}
+.tinted .race-stats span,.tinted .race-stats svg,.tinted .race-stats strong,.tinted .category-info,.tinted .category-info p,.tinted .category-info b,.tinted .category-info li svg{color:var(--on-category)}
+.tinted .category-info p{opacity:.9}
+.tinted .race-stats>div+div{border-left-color:color-mix(in srgb,var(--on-category) 35%,transparent)}
+.tinted .category-info{border-top-color:color-mix(in srgb,var(--on-category) 30%,transparent)}
+.race-card.tinted .button{background:var(--on-category);color:var(--category-color);font-weight:800}
+.race-card.tinted:focus-within{outline-color:var(--category-color)}
+.race-card.tinted .button:disabled{opacity:.65}

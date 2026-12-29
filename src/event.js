@@ -20,6 +20,7 @@ export const entryLabel=e=>[e.distance?e.distance+' KM':'',e.category_name].filt
 export const artIndex=r=>races.findIndex(a=>a.km===r.artwork);
 
 export const categoryPalette=['#08795e','#6950c2','#ce590b','#1475bf','#c63168','#967400','#008695','#993faa'];
+export function inkOn(hex){const m=/^#?([0-9a-f]{6})$/i.exec(String(hex));if(!m)return '#fff';const n=parseInt(m[1],16),l=(.2126*(n>>16)+.7152*((n>>8)&255)+.0722*(n&255))/255;return l>.62?'#1b1b1b':'#fff'}
 export function categoryColor(event,id){
  const fallback={'5':0,'10':1,'21':2}[id]??parseInt(String(id??'').slice(0,6),16)%categoryPalette.length;
  return event.categoryColors?.[id]||categoryPalette[fallback]||'#536171';
