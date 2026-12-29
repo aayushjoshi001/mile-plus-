@@ -85,7 +85,7 @@ export async function accountAPI(path,env,user,body){
   }
   if(path==='/api/account/entries'){
     const offset=Number.isSafeInteger(body.offset)&&body.offset>=0?body.offset:0;
-    const {results}=await db.prepare('SELECT prn,name,distance,category_name,category_includes,fee,mode,status,review,created_at FROM entries WHERE owner_id=? ORDER BY created_at DESC,prn LIMIT 50 OFFSET ?').bind(user.id,offset).all();
+    const {results}=await db.prepare('SELECT prn,name,distance,category_id,category_name,category_includes,fee,mode,status,review,created_at FROM entries WHERE owner_id=? ORDER BY created_at DESC,prn LIMIT 50 OFFSET ?').bind(user.id,offset).all();
     return reply(results);
   }
   if(path==='/api/account/link'){

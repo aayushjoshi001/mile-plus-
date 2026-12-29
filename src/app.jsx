@@ -329,7 +329,7 @@ function Checkout({initial,access,event,onClose,resumed}){
  </Modal>
  {paying&&leaving&&<LeavePayment entry={entry} access={access} stay={()=>setLeaving(false)} leave={onClose}/>}</>
 }
-function MyEntries({showEntry,register,open,member}){
+function MyEntries({showEntry,register,open,member,event}){
  const [list,setList]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  async function load(){
   setError('');setBusy(true);
@@ -361,7 +361,7 @@ function MyEntries({showEntry,register,open,member}){
   document.addEventListener('visibilitychange',resume);
   return ()=>{clearTimeout(id);document.removeEventListener('visibilitychange',resume)};
  },[underReview,busy,list]);
- return <>{!list?!error&&<Spinner/>:list.length?<><p className="muted">{member?'Tickets saved to your profile. Tap one to see its details.':'Tickets saved on this device. Tap one to see its details.'}</p>{list.map(({access,entry:e})=>{const st=ticketStatus(e);return <button disabled={busy} key={e.prn} className={'ticket-card st-'+st.key} onClick={()=>select(access,e)}>
+ return <>{!list?!error&&<Spinner/>:list.length?<><p className="muted">{member?'Tickets saved to your profile. Tap one to see its details.':'Tickets saved on this device. Tap one to see its details.'}</p>{list.map(({access,entry:e})=>{const st=ticketStatus(e);return <button disabled={busy} key={e.prn} className={'ticket-card st-'+st.key} style={st.key==='approved'?{'--category-color':categoryColor(event,e.category_id)}:undefined} onClick={()=>select(access,e)}>
    {(st.key==='approved')&&<span className="ticket-tick"><Check size={16} strokeWidth={3.4}/>Approved</span>}
    <span className="ticket-stub"><b>{e.distance?e.distance+' KM':(e.category_name||'?').slice(0,1)}</b><small>{e.mode==='live'?'Ticket':'Test'}</small></span>
    <span className="ticket-main"><b>{e.name}</b><small>{entryLabel(e)}</small><StatusBadge entry={e}/><span className="ticket-hint">{st.hint}</span>{ticketIncludes(e)}</span>
@@ -691,7 +691,7 @@ function App(){
    {modal?.id==='album'&&<PhotoAlbum initial={modal.index} info={selected} back={()=>openAlbum(modal.volume)} onClose={close}/>}
    {modal?.id==='register'&&<Modal title="Runner details" onClose={close}><Registration config={config} initial={modal.index} showEntry={view}/></Modal>}
    {modal?.id==='entry'&&<Checkout initial={modal.entry} access={modal.access} event={event} onClose={close} resumed={modal.resumed}/>}
-   {modal?.id==='entries'&&<Modal title="My tickets" onClose={close} variant="full"><MyEntries member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
+   {modal?.id==='entries'&&<Modal title="My tickets" onClose={close} variant="full"><MyEntries event={event} member={member} showEntry={view} open={canRegister} register={()=>register(preferred)}/></Modal>}
    {modal?.id==='organizer'&&organizer&&<Modal title="Organizer" onClose={close} wide variant="full"><Organizer key={modal.tab} config={config} update={setConfig} initialTab={modal.tab} albums={albums} saveAlbum={saveAlbum} initialVolume={modal.volume} reviewsOnly={modal.reviewsOnly}/></Modal>}
    {modal?.id==='compare'&&<Modal title="Compare categories" onClose={close} wide><p className="muted">All races start at {event.venue} on {prettyDate(event.date,true)}.</p>
     <div className="comparison">{races.map((r,i)=><div className={'compare c'+artIndex(r)} key={r.id}><strong>{r.km?r.km+' KM':'—'}</strong><div><b>{r.name}</b><span>{time(event.times[i])} · {money(event.fees[i])}</span><Details item={r}/></div><button className="button dark mini" onClick={()=>register(i)} disabled={!open||!loaded||mode==='offline'}>{open&&mode!=='offline'?'Select':'Closed'}</button></div>)}</div></Modal>}

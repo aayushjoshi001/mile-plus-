@@ -1826,3 +1826,12 @@ dialog.full.wide .modal-inner:has(.card-grid){max-width:none!important;width:100
 
 .film .reel-frame{display:block;width:100%;aspect-ratio:9/16;max-height:calc(95dvh - 125px);border:0;background:#070707}
 .branding .hero-edit .wide-field{grid-column:1/-1}
+
+/* Approved tickets wear the colour picked for their category */
+.ticket-card.st-approved{--tone:var(--category-color,#157347);--tone-bg:color-mix(in srgb,var(--category-color,#157347) 14%,#fff);border-color:var(--category-color,#157347)}
+.ticket-card.st-approved .ticket-tick{background:var(--category-color,#157347)}
+.ticket-card.st-approved .ticket-includes i{background:color-mix(in srgb,var(--category-color,#157347) 12%,#fff);color:color-mix(in srgb,var(--category-color,#157347) 70%,#000)}
+.approved-seal i{background:var(--category-color,#15803d)}
+.approved-inc li svg{color:var(--category-color,#15803d)}
+.approved .approved-code strong{color:var(--category-color)}
+.ticket-card.st-approved .status-badge{--tone:var(--category-color,#157347);--tone-bg:color-mix(in srgb,var(--category-color,#157347) 14%,#fff)}

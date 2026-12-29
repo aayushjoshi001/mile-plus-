@@ -21,7 +21,7 @@ export const artIndex=r=>races.findIndex(a=>a.km===r.artwork);
 
 export const categoryPalette=['#08795e','#6950c2','#ce590b','#1475bf','#c63168','#967400','#008695','#993faa'];
 export function categoryColor(event,id){
- const fallback={'5':0,'10':1,'21':2}[id]??parseInt(id.slice(0,6),16)%categoryPalette.length;
+ const fallback={'5':0,'10':1,'21':2}[id]??parseInt(String(id??'').slice(0,6),16)%categoryPalette.length;
  return event.categoryColors?.[id]||categoryPalette[fallback]||'#536171';
 }
 
