@@ -550,9 +550,9 @@ test('Runners lists only approved runners, and Admin and Super Admin see the rem
 test('Runners sharing one network can all register, while one account and one address stay limited',async()=>{
  const {call,env}=setup();await call('organizer/qr',dev,receiver);
  let count=0;
- const go=(who,status)=>call('start',who,{...registration(),token:(++count).toString(16).padStart(64,'0')},status);
+ const go=(who,status)=>call('start',who,{...registration(),phone:'98'+String(++count).padStart(8,'0'),email:'n'+count+'@example.test',token:count.toString(16).padStart(64,'0')},status);
  for(let i=0;i<60;i++)await go(user('member'+i));
- for(let i=0;i<40;i++)await go(runner);
+ for(let i=0;i<40;i++)await go(runner,i<3?undefined:409);
  await go(runner,429);
  await go(other);
  for(let i=0;i<200;i++)await go({});
@@ -563,7 +563,7 @@ test('Runners sharing one network can all register, while one account and one ad
 
 test('The QR reopens only for the latest unconfirmed registration, never after payment is confirmed',async t=>{
  const {call,get}=setup();await call('organizer/qr',dev,receiver);
- const key=n=>n.toString(16).padStart(64,'0'),start=(who,n)=>call('start',who,{...registration(),token:key(n)});
+ const key=n=>n.toString(16).padStart(64,'0'),start=(who,n)=>call('start',who,{...registration(),phone:'980000000'+n,email:'k'+n+'@example.test',token:key(n)});
  const opens=async(who,tokens=[])=>{
   const page=await view(t,get,who,390,'',undefined,w=>w.localStorage.setItem('stride-entries-v1',JSON.stringify(tokens.map(key))));
   await delay(150);return page.d.querySelector('.pay-simple .copy-note')?.textContent||null;
@@ -608,4 +608,34 @@ test('Register in My ticket closes it and scrolls to the categories on the page'
  assert.equal(page.d.querySelector('dialog .empty'),null);
  assert.equal(page.d.querySelector('dialog form'),null);
  assert.deepEqual(scrolled.filter(([id])=>id==='distances'),[['distances',false,'']]);
+});
+
+test('One person can hold three tickets, counted by account, phone and email',async()=>{
+ const {call,env}=setup();await call('organizer/qr',dev,receiver);
+ let count=0;const token=()=>(++count).toString(16).padStart(64,'0');
+ const book=(who,phone,email,status,key=token())=>call('start',who,{...registration(),phone,email,token:key},status);
+ // A guest: the same phone or the same email reaches the limit, in any letter case.
+ const key=token(),first=await book({},'9800000001','a@example.test',undefined,key);
+ await book({},'9800000001','b@example.test');await book({},'9800000002','A@example.test');
+ await book({},'9800000001','c@example.test');
+ assert.match((await book({},'9800000001','new@example.test',409)).error,/limit of 3 tickets/);
+ await book(runner,'+977 980-0000001','new@example.test',409);
+ // Asking again for the same registration still opens it.
+ assert.equal((await book({},'9800000001','a@example.test',undefined,key)).prn,first.prn);
+ // Removing an unpaid one makes room.
+ await call('cancel',{},{token:key,confirm:true});await book({},'9800000001','d@example.test');
+ await book({},'9800000001','e@example.test',409);
+ // A signed-in runner cannot pass it with new phones and emails.
+ for(let i=0;i<3;i++)await book(other,'981000000'+i,'o'+i+'@example.test');
+ await book(other,'9810000009','o9@example.test',409);
+ // Unconfirmed entries stop counting after a day. Confirmed ones always count. Cancelled ones never do.
+ const owner="owner_id=(SELECT owner_id FROM entries WHERE phone='9810000000')";
+ env.DB.prepare('UPDATE entries SET created_at=created_at-90000000 WHERE '+owner).run();
+ env.DB.prepare("UPDATE entries SET review='waiting' WHERE phone IN ('9810000000','9810000001')").run();
+ await book(other,'9810000010','o10@example.test');await book(other,'9810000011','o11@example.test',409);
+ env.DB.prepare("UPDATE entries SET review='rejected' WHERE phone='9810000000'").run();
+ await book(other,'9810000012','o12@example.test');
+ // Sent together, only three are saved.
+ const all=await Promise.allSettled(Array.from({length:8},()=>book({},'9820000000','z@example.test')));
+ assert.equal(env.DB.prepare("SELECT COUNT(*) AS n FROM entries WHERE phone='9820000000'").first().n,3);assert.equal(all.length,8);
 });

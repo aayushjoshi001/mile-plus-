@@ -77,3 +77,6 @@ export function reelSource(url){
   return /\.(mp4|webm)$/i.test(u.pathname)?{kind:'video',src:url,link:url,label:'Open the video'}:null;
  }catch{return null}
 }
+
+// Tickets one person can hold, counted by account, phone and email.
+export const ticketLimit=3;

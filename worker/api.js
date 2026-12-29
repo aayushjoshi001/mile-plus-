@@ -3,7 +3,7 @@ import {report,reviewAction,runnerMail,validEmail} from './reviews.js';
 import {runnerIdentity,authSettings,configureAuth,standalone} from './supabase.js';
 import {identity,memberView,accountAPI} from './accounts.js';
 import {albumAPI} from './albums.js';
-import { defaults, isOpen, races, categories, themes, presetCovers } from '../src/event.js';
+import { defaults, isOpen, races, categories, themes, presetCovers, ticketLimit } from '../src/event.js';
 import { hash, hex } from './payment.js';
 
 import {checkoutMode, getProfile, publicConfig, setProfile, profileProblem} from './personal.js';
@@ -87,9 +87,14 @@ async function start(request,env,config,body,access,ownerId,memberEmail=''){
   if(await rateLimit(request,db,ownerId))return fail('Too many registrations. Wait a few minutes before trying again.',429);
   const prn=await newCode(db);
   await mutate(db,`INSERT INTO entries (prn,access_hash,mode,merchant,name,email,phone,distance,fee,created_at,channel,owner_id,artwork,category_id,category_name,category_time,category_description,category_includes,beacon_image,beacon)
-    VALUES (?,?,'live',?,?,?,?,?,?,?,'personal',?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(beacon),0)+1 FROM entries)) ON CONFLICT(access_hash) DO NOTHING`,
-    prn,access,profile.account_key,name,email,phone,body.distance,fee,Date.now(),ownerId,category.artwork,category.id,category.name,config.times[index],category.description,category.includes,category.beaconImage||null);
+    SELECT ?,?,'live',?,?,?,?,?,?,?,'personal',?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(beacon),0)+1 FROM entries)
+    WHERE (SELECT COUNT(*) FROM entries WHERE (owner_id=? OR phone=? OR lower(email)=?) AND mode='live'
+     AND review IS NOT 'rejected' AND (status='paid' OR review IS NOT NULL OR created_at>?))<? ON CONFLICT(access_hash) DO NOTHING`,
+    prn,access,profile.account_key,name,email,phone,body.distance,fee,Date.now(),ownerId,category.artwork,category.id,category.name,config.times[index],category.description,category.includes,category.beaconImage||null,
+    // One person is the same account, phone or email. Cancelled entries do not count, nor do unconfirmed ones after a day.
+    ownerId,phone,email.toLowerCase(),Date.now()-86400000,ticketLimit);
   const row=await get(db,'SELECT * FROM entries WHERE access_hash=?',access);
+  if(!row)return fail('You have reached the limit of '+ticketLimit+' tickets per person. If you have an unpaid registration you do not need, remove it from its payment screen first.',409);
   return row.owner_id===ownerId?reply(entryView(row,profile)):fail('Entry not found.',404);
 
 }
