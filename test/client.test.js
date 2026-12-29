@@ -107,7 +107,7 @@ async function run(t,width,personal=false){
   await click('dialog .x');await click('.my-entry');await click('.ticket-card');
  }
  assert.equal(d.querySelector('.ticket-pass'),null);
- await click('.report-box .primary');await find('.ticket-summary.st-review');
+ await click('.report-box .primary');await click('.confirm-paid .primary');await find('.ticket-summary.st-review');
  assert.equal(d.querySelector('.ticket-pass'),null);
  await click('dialog .x');await click('footer button');await click('.tabs button:nth-child(4)');
  assert.match((await find('.runner')).textContent,/Demo Runner/);

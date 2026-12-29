@@ -454,7 +454,7 @@ test('Mobile runner submits, organizer reviews by tier, and runner sees the appr
  const order=await call('start',runner,registration());
  const mobile=await view(t,get,runner,360,'#entries');
  await mobile.click('.ticket-card');
- await mobile.click('.report-box .primary');
+ await mobile.click('.report-box .primary');await mobile.click('.confirm-paid .primary');
  assert.match((await mobile.find('.ticket-summary.st-review')).textContent,/Under review/);
  const panel=await view(t,get,dev,1280,'#reviews');
  await panel.find('.review-box');
@@ -580,4 +580,20 @@ test('The QR reopens only for the latest unconfirmed registration, never after p
  await start({},4);await call('report',{},{token:key(4),confirm:true});
  assert.equal(await opens({},[4,1]),null);
  assert.equal(await opens({},[9,1]),guest.prn);
+});
+
+test('Confirming a payment asks first, and nothing is sent until the runner says yes',async t=>{
+ const {call,get,env}=setup();await call('organizer/qr',dev,receiver);
+ const {prn}=await call('start',runner,registration());
+ const review=()=>env.DB.prepare('SELECT review FROM entries WHERE prn=?').bind(prn).first().review;
+ const page=await view(t,get,runner,390,'');
+ await page.click('.report-box .primary');
+ const ask=await page.find('.confirm-paid');
+ assert.match(ask.textContent,/Have you completed your payment/);assert.ok(ask.textContent.includes(prn));
+ assert.equal(review(),null);
+ await page.click('.confirm-paid .outline');
+ assert.equal(page.d.querySelector('.confirm-paid'),null);assert.ok(page.d.querySelector('.pay-simple'));assert.equal(review(),null);
+ await page.click('.report-box .primary');await page.click('.confirm-paid .primary');
+ await page.find('.ticket-summary.st-review');
+ assert.equal(page.d.querySelector('.confirm-paid'),null);assert.equal(review(),'waiting');
 });

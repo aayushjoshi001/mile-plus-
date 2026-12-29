@@ -1,15 +1,37 @@
 import {pairedScript} from './gmail.js';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {Bell,Mail,Check,Clock3,ShieldCheck,X,TriangleAlert} from 'lucide-react';
 import {entryLabel} from './event.js';
 
 const money=v=>'NPR '+v.toLocaleString('en-US');
 const labels={waiting:'Awaiting review',check:'Check transaction ID',approved:'Approved',rejected:'Cancelled'};
+// Asked before a payment is reported, because the runner cannot undo it.
+function ConfirmPaid({entry,busy,error,yes,no}){
+ const ref=useRef(null),back=useRef(null);
+ useEffect(()=>{const d=ref.current;d.showModal();back.current.focus();return()=>d.close()},[]);
+ return <dialog ref={ref} className="leave-payment confirm-paid" role="alertdialog" aria-labelledby="paid-title" onCancel={e=>{e.preventDefault();if(!busy)no()}}>
+  <ShieldCheck size={30}/><h3 id="paid-title">Have you completed your payment?</h3>
+  <p>Please confirm only if the money has already been sent from your bank or wallet.</p>
+  <ul>
+   <li><Check size={17}/><span>Amount: <b>{money(entry.fee)}</b></span></li>
+   {entry.payee&&<li><Check size={17}/><span>Paid to: <b>{entry.payee}</b></span></li>}
+   <li><Check size={17}/><span>Remarks: <b>{entry.prn}</b></span></li>
+  </ul>
+  <p className="paid-note">The club checks every payment. If yours can’t be found, your registration may be cancelled.</p>
+  {error&&<p role="alert" className="error">{error}</p>}
+  <button type="button" className="button full primary" disabled={busy} onClick={yes}>{busy?'Submitting…':'Yes, I have paid'}</button>
+  <button type="button" ref={back} className="button full outline" disabled={busy} onClick={no}>Not yet, go back</button>
+ </dialog>
+}
 export function ReportPayment({entry,access,request,refresh}){
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState(false);
- async function report(e){
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[sent,setSent]=useState(false),[asking,setAsking]=useState(null);
+ function ask(e){
   e.preventDefault();if(busy)return;
-  const data=new FormData(e.currentTarget),transaction=data.get('transaction')||'',remark=entry.prn;
+  setError('');setAsking({transaction:new FormData(e.currentTarget).get('transaction')||''});
+ }
+ async function report(){
+  if(busy)return;
+  const {transaction}=asking,remark=entry.prn;
   setBusy(true);setError('');
   try{
    await request('report',{...access,transaction,remark,confirm:true});
@@ -17,12 +39,12 @@ export function ReportPayment({entry,access,request,refresh}){
   }catch(ex){setError(ex.message)}finally{setBusy(false)}
  }
  if(sent||entry.review==='waiting')return <div className="report-box" role="status"><Clock3/><h3>Payment under review</h3><p>Your request is in the admin queue. An admin will check your {entryLabel(entry)} payment of {money(entry.fee)}. You can close this screen and check My ticket later.</p><b>Keep your receipt. Please don’t pay again.</b></div>
- return <form className="report-box" onSubmit={report}>
+ return <><form className="report-box" onSubmit={ask}>
   {entry.review==='check'?<p role="alert" className="error">The club couldn’t match your payment. Check the ID on your receipt or contact the organizer. Don’t pay again.</p>:null}
   {entry.review==='check'&&<label>Fonepay transaction ID<input name="transaction" required autoComplete="off" placeholder="ID on your payment receipt" minLength={4} maxLength={80}/></label>}
-  {error&&<p role="alert" className="error">{error}</p>}
-  <button className="button primary full" disabled={busy}><Check size={18}/>{busy?'Submitting…':'Confirm payment & register'}</button>
+  <button className="button primary full" disabled={busy}><Check size={18}/>Confirm payment & register</button>
  </form>
+ {asking&&<ConfirmPaid {...{entry,busy,error}} yes={report} no={()=>{setAsking(null);setError('')}}/>}</>
 }
 
 // Not shown for now: the club reviews payments in the admin panel without email.
